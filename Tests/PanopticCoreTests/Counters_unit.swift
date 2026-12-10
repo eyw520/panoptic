@@ -1,6 +1,6 @@
 import Testing
 
-@testable import StatMenuCore
+@testable import PanopticCore
 
 @Test(
   """

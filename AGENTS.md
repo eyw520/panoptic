@@ -46,20 +46,20 @@ When this file and an enforcing hook disagree, the hook wins — fix whichever i
 
 ## This repository
 
-StatMenu is a macOS menu bar system monitor: a status item opens a pane with one row per module (CPU, memory, disk I/O, storage, network), and each row opens that module's breakdown.
+Panoptic is a macOS menu bar system monitor: a status item opens a pane with one row per module (CPU, memory, disk I/O, storage, network), and each row opens that module's breakdown.
 
 - Work lands directly on `main`: the project is single-threaded, so no feature branches or worktrees.
-- `Sources/StatMenuCore` reads the system and holds everything testable: counter arithmetic, the config file, formatting. It imports no UI framework.
-- `Sources/StatMenu` is the SwiftUI app: `Monitor` samples on a timer and keeps history, the views only render it.
+- `Sources/PanopticCore` reads the system and holds everything testable: counter arithmetic, the config file, formatting. It imports no UI framework.
+- `Sources/Panoptic` is the SwiftUI app: `Monitor` samples on a timer and keeps history, the views only render it.
 - The menu bar label is one image drawn by `MenuBarImage`; its width must depend on the configuration only, never on a reading, or the status item shifts as figures change.
-- Settings persist to `~/Library/Application Support/StatMenu/config.json`; the decoder accepts partial and hand-edited files, so a new setting needs a default there rather than a migration.
+- Settings persist to `~/Library/Application Support/Panoptic/config.json`; the decoder accepts partial and hand-edited files, so a new setting needs a default there rather than a migration.
 - `history.plist` beside it holds a week of chart history: one-minute averages for a day, quarter-hour averages for seven.
 - Notifications and launch at login need the app bundle; both are inert under `swift run`, so exercise them from the installed copy.
 - `StatusItemController` owns the status item and the pane window, for clicks and the global shortcut alike. SwiftUI's menu bar scene is deliberately not used: its window cannot be opened from code, ignores synthetic clicks, and does not shrink back to its content, which left the pane floating below the menu bar.
 - The app declares no SwiftUI scene at all and runs `NSApplication` from `Entry`: a placeholder settings scene opened an empty window on launch.
 - The pane window is borderless and pinned by its top edge; a titled window adds a title bar inset above the content.
 - A new module is a case in `ModuleID`, a field in `Snapshot`, a reader, and a detail view; the compiler's exhaustive switches name every other place.
-- `make run` starts the app, `make snapshot` prints one reading of every module as JSON, `make app` assembles `dist/StatMenu.app`, `make install` copies it to `/Applications` and starts it.
+- `make run` starts the app, `make snapshot` prints one reading of every module as JSON, `make app` assembles `dist/Panoptic.app`, `make install` copies it to `/Applications` and starts it.
 - `make preview` renders every pane page and the menu bar image to `dist/preview` as PNG files: the way to check layout from a session that cannot capture the screen. Native controls draw as placeholders there.
 - The app icon is drawn by `AppIcon` and compiled into the bundle by `make app`; no artwork is checked in, so change the icon in code.
 - The installed binary also takes `--login-item on|off` to switch launch at login without opening the pane.

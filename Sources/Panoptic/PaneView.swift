@@ -1,5 +1,5 @@
 import AppKit
-import StatMenuCore
+import PanopticCore
 import SwiftUI
 
 enum Route: Hashable {
@@ -100,7 +100,7 @@ struct OverviewView: View {
 
   var body: some View {
     HStack {
-      Text("StatMenu").font(.headline)
+      Text("Panoptic").font(.headline)
       Spacer()
       Button {
         route = .settings
@@ -115,7 +115,7 @@ struct OverviewView: View {
         Image(systemName: "power")
       }
       .buttonStyle(.plain)
-      .help("Quit StatMenu")
+      .help("Quit Panoptic")
     }
 
     let modules = monitor.settings.config.modules.filter { $0.showInPane && monitor.isAvailable($0.id) }

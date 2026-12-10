@@ -1,4 +1,4 @@
-# StatMenu
+# Panoptic
 
 A configurable macOS menu bar system monitor: small live charts in the menu bar, and a pane that breaks each one down.
 
@@ -21,13 +21,13 @@ Right-click a row to quit or force quit it.
 
 ## Install
 
-StatMenu needs macOS 14 or later and a Swift 6 toolchain; the command line tools are enough.
+Panoptic needs macOS 14 or later and a Swift 6 toolchain; the command line tools are enough.
 
 ```sh
 make install
 ```
 
-This builds a release, copies `StatMenu.app` to `/Applications` and starts it.
+This builds a release, copies `Panoptic.app` to `/Applications` and starts it.
 
 ## Configure
 
@@ -40,7 +40,7 @@ Open the pane and click the gear.
 - **Alerts**: get a notification when CPU, memory or storage stays above a threshold, or the battery drops below one.
 - **General**: launch at login, a global shortcut that opens the pane, the refresh interval, history length, number of top processes, and byte units.
 
-Settings are stored in `~/Library/Application Support/StatMenu/config.json`.
+Settings are stored in `~/Library/Application Support/Panoptic/config.json`.
 The file can be edited by hand and reloaded from the General tab; missing keys fall back to their defaults.
 Chart history for the last week is kept beside it in `history.plist`.
 
@@ -54,8 +54,8 @@ Chart history for the last week is kept beside it in `history.plist`.
 | `make fmt` | Formats the sources |
 | `make snapshot` | Prints one reading of every module as JSON |
 | `make preview` | Renders every pane page and menu bar variant to `dist/preview` as PNG files |
-| `make app` | Assembles `dist/StatMenu.app` |
+| `make app` | Assembles `dist/Panoptic.app` |
 
-`Sources/StatMenuCore` reads the system and holds the logic that is tested; `Sources/StatMenu` is the app.
+`Sources/PanopticCore` reads the system and holds the logic that is tested; `Sources/Panoptic` is the app.
 Notifications and launch at login only work from the installed app bundle, not from `make run`.
 Conventions for contributors are in `AGENTS.md`.

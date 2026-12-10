@@ -2,11 +2,11 @@
 import PackageDescription
 
 let package = Package(
-  name: "StatMenu",
+  name: "Panoptic",
   platforms: [.macOS(.v14)],
   targets: [
-    .target(name: "StatMenuCore"),
-    .executableTarget(name: "StatMenu", dependencies: ["StatMenuCore"]),
-    .testTarget(name: "StatMenuCoreTests", dependencies: ["StatMenuCore"]),
+    .target(name: "PanopticCore"),
+    .executableTarget(name: "Panoptic", dependencies: ["PanopticCore"]),
+    .testTarget(name: "PanopticCoreTests", dependencies: ["PanopticCore"]),
   ]
 )

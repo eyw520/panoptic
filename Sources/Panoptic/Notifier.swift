@@ -1,5 +1,5 @@
 import Foundation
-import StatMenuCore
+import PanopticCore
 import UserNotifications
 
 // Notifications belong to an app bundle; asking the system for them from a bare binary aborts the process.

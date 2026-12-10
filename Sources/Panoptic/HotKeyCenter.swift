@@ -1,6 +1,6 @@
 import AppKit
 import Carbon.HIToolbox
-import StatMenuCore
+import PanopticCore
 
 // The Carbon hot key API is the one way to take a system-wide shortcut without asking for accessibility access.
 @MainActor

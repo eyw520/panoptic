@@ -1,6 +1,6 @@
 import AppKit
 import Observation
-import StatMenuCore
+import PanopticCore
 import SwiftUI
 
 @MainActor

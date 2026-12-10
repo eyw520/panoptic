@@ -162,7 +162,7 @@ extension Config: Decodable {
 
 public enum ConfigFile {
   public static var defaultURL: URL {
-    URL.applicationSupportDirectory.appending(path: "StatMenu/config.json")
+    URL.applicationSupportDirectory.appending(path: "Panoptic/config.json")
   }
 
   public static func load(from url: URL) -> Config {

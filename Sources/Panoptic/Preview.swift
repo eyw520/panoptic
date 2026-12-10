@@ -1,5 +1,5 @@
 import AppKit
-import StatMenuCore
+import PanopticCore
 import SwiftUI
 
 // Renders every pane page and the menu bar image to PNG files, for checking layout where the screen cannot be captured.

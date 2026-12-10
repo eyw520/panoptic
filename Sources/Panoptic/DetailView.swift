@@ -1,4 +1,4 @@
-import StatMenuCore
+import PanopticCore
 import SwiftUI
 
 struct DetailView: View {

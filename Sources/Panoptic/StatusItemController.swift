@@ -29,7 +29,7 @@ final class StatusItemController: NSObject {
     withObservationTracking {
       statusItem.button?.image =
         monitor.menuBarImage
-        ?? NSImage(systemSymbolName: "gauge.with.dots.needle.33percent", accessibilityDescription: "StatMenu")
+        ?? NSImage(systemSymbolName: "gauge.with.dots.needle.33percent", accessibilityDescription: "Panoptic")
     } onChange: { [weak self] in
       Task { @MainActor in self?.trackImage() }
     }

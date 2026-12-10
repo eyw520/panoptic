@@ -1,5 +1,5 @@
 import AppKit
-import StatMenuCore
+import PanopticCore
 import SwiftUI
 
 enum SettingsTab: String, CaseIterable, Identifiable {
@@ -262,7 +262,7 @@ struct AlertSettingsTab: View {
     .frame(maxWidth: .infinity, alignment: .leading)
     HStack {
       Button("Send a test notification") {
-        Notifier.post(title: "StatMenu", body: "Alerts will look like this.")
+        Notifier.post(title: "Panoptic", body: "Alerts will look like this.")
       }
       .disabled(!Notifier.isAvailable)
       Spacer()

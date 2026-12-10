@@ -1,5 +1,5 @@
 import AppKit
-import StatMenuCore
+import PanopticCore
 
 enum MenuBarChart: Sendable {
   case area([Double])

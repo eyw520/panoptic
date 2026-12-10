@@ -25,28 +25,28 @@ dev: hooks
 	swift build
 
 run:
-	swift run StatMenu
+	swift run Panoptic
 
 # Print one reading of every module as JSON, without starting the menu bar app.
 snapshot:
-	swift run StatMenu --snapshot
+	swift run Panoptic --snapshot
 
 app:
 	swift build -c release
-	mkdir -p dist/StatMenu.app/Contents/MacOS
-	install -m 755 "$$(swift build -c release --show-bin-path)/StatMenu" dist/StatMenu.app/Contents/MacOS/StatMenu
-	install -m 644 Support/Info.plist dist/StatMenu.app/Contents/Info.plist
-	mkdir -p dist/StatMenu.app/Contents/Resources
-	dist/StatMenu.app/Contents/MacOS/StatMenu --icon-set dist/StatMenu.iconset
-	iconutil -c icns dist/StatMenu.iconset -o dist/StatMenu.app/Contents/Resources/StatMenu.icns
-	codesign --force --sign - dist/StatMenu.app
+	mkdir -p dist/Panoptic.app/Contents/MacOS
+	install -m 755 "$$(swift build -c release --show-bin-path)/Panoptic" dist/Panoptic.app/Contents/MacOS/Panoptic
+	install -m 644 Support/Info.plist dist/Panoptic.app/Contents/Info.plist
+	mkdir -p dist/Panoptic.app/Contents/Resources
+	dist/Panoptic.app/Contents/MacOS/Panoptic --icon-set dist/Panoptic.iconset
+	iconutil -c icns dist/Panoptic.iconset -o dist/Panoptic.app/Contents/Resources/Panoptic.icns
+	codesign --force --sign - dist/Panoptic.app
 
 # Render every pane page and the menu bar image to dist/preview, for checking layout without the screen.
 preview:
-	swift run StatMenu --render dist/preview
+	swift run Panoptic --render dist/preview
 
 # Replace the installed copy and start it; a running copy is stopped first so the new binary is the one that launches.
 install: app
-	-pkill -x StatMenu
-	ditto dist/StatMenu.app /Applications/StatMenu.app
-	open /Applications/StatMenu.app
+	-pkill -x Panoptic
+	ditto dist/Panoptic.app /Applications/Panoptic.app
+	open /Applications/Panoptic.app
