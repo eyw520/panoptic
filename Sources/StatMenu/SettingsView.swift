@@ -252,6 +252,23 @@ struct GeneralSettingsTab: View {
       Text(note).font(.caption2).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading)
     }
 
+    let shortcut = HotKeySpec(settings.config.hotkey)
+    SettingRow(label: "Global shortcut", detail: shortcut?.symbols ?? "invalid") {
+      Toggle("Global shortcut", isOn: $settings.config.hotkeyEnabled)
+        .labelsHidden()
+        .toggleStyle(.switch)
+        .controlSize(.small)
+        .disabled(shortcut == nil)
+    }
+    Text(
+      HotKeyCenter.shared.isRefused
+        ? "Another app already uses these keys. Pick different ones with `hotkey` in the config file."
+        : "Opens and closes the pane from anywhere. Change the keys with `hotkey` in the config file, e.g. `ctrl+opt+cmd+s`."
+    )
+    .font(.caption2)
+    .foregroundStyle(.secondary)
+    .frame(maxWidth: .infinity, alignment: .leading)
+
     SectionTitle("Sampling")
     Picker("Refresh every", selection: $settings.config.refreshSeconds) {
       ForEach(refreshChoices, id: \.self) { seconds in

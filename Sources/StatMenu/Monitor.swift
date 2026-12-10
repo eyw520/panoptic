@@ -213,6 +213,7 @@ final class Monitor {
     record(.networkDown, snapshot.network.downRate)
     record(.networkUp, snapshot.network.upRate)
     checkAlerts()
+    if NSApp != nil { HotKeyCenter.shared.apply(settings.config) }
     if paneIsOpen { refreshProcesses() }
     if ProcessInfo.processInfo.systemUptime - storeSavedAt > 300 { saveHistory() }
   }

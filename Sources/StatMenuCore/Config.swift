@@ -70,6 +70,8 @@ public struct Config: Equatable, Sendable, Encodable {
   public var historySamples: Int
   public var topProcessCount: Int
   public var byteUnits: ByteUnits
+  public var hotkeyEnabled: Bool
+  public var hotkey: String
   public var menuBar: MenuBarSettings
   public var alerts: [AlertRule]
   public var modules: [ModuleSettings]
@@ -83,6 +85,8 @@ public struct Config: Equatable, Sendable, Encodable {
     historySamples: 60,
     topProcessCount: 5,
     byteUnits: .binary,
+    hotkeyEnabled: false,
+    hotkey: "ctrl+opt+cmd+s",
     menuBar: .default,
     alerts: AlertRule.defaults,
     modules: ModuleID.allCases.map { ModuleSettings(id: $0) }
@@ -112,6 +116,8 @@ extension Config: Decodable {
       (try values.decodeIfPresent(String.self, forKey: .byteUnits)).flatMap(ByteUnits.init(rawValue:))
       ?? fallback.byteUnits
 
+    hotkeyEnabled = try values.decodeIfPresent(Bool.self, forKey: .hotkeyEnabled) ?? fallback.hotkeyEnabled
+    hotkey = try values.decodeIfPresent(String.self, forKey: .hotkey) ?? fallback.hotkey
     menuBar = try values.decodeIfPresent(MenuBarSettings.self, forKey: .menuBar) ?? fallback.menuBar
     alerts = AlertRule.resolve(try values.decodeIfPresent([StoredRule].self, forKey: .alerts) ?? [])
 

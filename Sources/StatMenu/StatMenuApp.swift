@@ -7,13 +7,27 @@ struct StatMenuApp: App {
   private let navigator = Navigator()
   private let loginItem = LoginItem()
 
+  init() {
+    let pane = pane
+    ShortcutPanel.shared.makeContent = {
+      let controller = NSHostingController(rootView: pane)
+      controller.sizingOptions = .preferredContentSize
+      return controller
+    }
+    HotKeyCenter.shared.apply(monitor.settings.config)
+  }
+
+  private var pane: some View {
+    PaneView()
+      .environment(monitor)
+      .environment(monitor.settings)
+      .environment(navigator)
+      .environment(loginItem)
+  }
+
   var body: some Scene {
     MenuBarExtra {
-      PaneView()
-        .environment(monitor)
-        .environment(monitor.settings)
-        .environment(navigator)
-        .environment(loginItem)
+      pane
     } label: {
       if let image = monitor.menuBarImage {
         Image(nsImage: image)
