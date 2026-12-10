@@ -1,4 +1,4 @@
-.PHONY: check lint test fmt hooks dev run snapshot app install
+.PHONY: check lint test fmt hooks dev run snapshot app install preview
 
 SWIFT_FILES := Package.swift Sources Tests
 
@@ -36,6 +36,11 @@ app:
 	mkdir -p dist/StatMenu.app/Contents/MacOS
 	install -m 755 "$$(swift build -c release --show-bin-path)/StatMenu" dist/StatMenu.app/Contents/MacOS/StatMenu
 	install -m 644 Support/Info.plist dist/StatMenu.app/Contents/Info.plist
+	codesign --force --sign - dist/StatMenu.app
+
+# Render every pane page and the menu bar image to dist/preview, for checking layout without the screen.
+preview:
+	swift run StatMenu --render dist/preview
 
 # Replace the installed copy and start it; a running copy is stopped first so the new binary is the one that launches.
 install: app

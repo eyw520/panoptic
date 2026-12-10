@@ -5,6 +5,7 @@ struct StatMenuApp: App {
   @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
   private let monitor = Monitor(settings: SettingsStore())
   private let navigator = Navigator()
+  private let loginItem = LoginItem()
 
   var body: some Scene {
     MenuBarExtra {
@@ -12,6 +13,7 @@ struct StatMenuApp: App {
         .environment(monitor)
         .environment(monitor.settings)
         .environment(navigator)
+        .environment(loginItem)
     } label: {
       let items = monitor.menuBarItems
       if items.isEmpty {

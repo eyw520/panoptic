@@ -113,7 +113,7 @@ final class Monitor {
     return item
   }
 
-  private func tick() {
+  func tick(paneIsOpen: Bool = NSApp?.keyWindow != nil) {
     snapshot = sampler.sample()
     record(.cpuBusy, snapshot.cpu.total.busy)
     record(.memoryUsed, snapshot.memory.usedFraction)
@@ -121,7 +121,7 @@ final class Monitor {
     record(.diskWrite, snapshot.disk.writeRate)
     record(.networkDown, snapshot.network.downRate)
     record(.networkUp, snapshot.network.upRate)
-    refreshProcesses()
+    if paneIsOpen { refreshProcesses() }
   }
 
   private func record(_ series: Series, _ value: Double) {
@@ -134,8 +134,7 @@ final class Monitor {
 
   // The pane only holds key focus while it is open, which is the one time the process list is on screen.
   private func refreshProcesses() {
-    guard processInterest > 0, settings.config.topProcessCount > 0, NSApp.keyWindow != nil, !readingProcesses
-    else { return }
+    guard processInterest > 0, settings.config.topProcessCount > 0, !readingProcesses else { return }
     readingProcesses = true
     Task {
       processes = await ProcessReader.read()

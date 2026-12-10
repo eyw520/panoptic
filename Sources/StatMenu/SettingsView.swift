@@ -2,13 +2,54 @@ import AppKit
 import StatMenuCore
 import SwiftUI
 
+enum SettingsTab: String, CaseIterable, Identifiable {
+  case modules = "Modules"
+  case general = "General"
+
+  var id: String { rawValue }
+}
+
 struct SettingsView: View {
+  @Environment(Navigator.self) private var navigator
+
+  var body: some View {
+    @Bindable var navigator = navigator
+    Picker("Section", selection: $navigator.settingsTab) {
+      ForEach(SettingsTab.allCases) { Text($0.rawValue).tag($0) }
+    }
+    .pickerStyle(.segmented)
+    .labelsHidden()
+
+    switch navigator.settingsTab {
+    case .modules: ModuleSettingsTab()
+    case .general: GeneralSettingsTab()
+    }
+  }
+}
+
+struct SettingRow<Control: View>: View {
+  var label: String
+  var detail: String?
+  @ViewBuilder var control: Control
+
+  var body: some View {
+    HStack {
+      Text(label)
+      Spacer()
+      if let detail {
+        Text(detail).monospacedDigit().foregroundStyle(.secondary)
+      }
+      control
+    }
+    .font(.callout)
+  }
+}
+
+struct ModuleSettingsTab: View {
   @Environment(SettingsStore.self) private var settings
 
   var body: some View {
     @Bindable var settings = settings
-
-    SectionTitle("Modules · pane and menu bar")
     HStack {
       Spacer()
       Text("Pane").frame(width: 40)
@@ -18,6 +59,7 @@ struct SettingsView: View {
     }
     .font(.caption2)
     .foregroundStyle(.secondary)
+    .padding(.top, 6)
     ForEach($settings.config.modules) { $module in
       HStack {
         Image(systemName: module.id.symbol).foregroundStyle(module.id.tint).frame(width: 20)
@@ -35,6 +77,44 @@ struct SettingsView: View {
       .toggleStyle(.checkbox)
       .font(.callout)
     }
+    Text("Chart and Value control what the menu bar shows for each module.")
+      .font(.caption2)
+      .foregroundStyle(.secondary)
+      .frame(maxWidth: .infinity, alignment: .leading)
+  }
+
+  private func moveButton(_ id: ModuleID, by offset: Int, symbol: String) -> some View {
+    let modules = settings.config.modules
+    let index = modules.firstIndex { $0.id == id } ?? 0
+    let target = index + offset
+    return Button {
+      settings.config.modules.swapAt(index, target)
+    } label: {
+      Image(systemName: symbol)
+    }
+    .buttonStyle(.plain)
+    .disabled(!modules.indices.contains(target))
+  }
+}
+
+struct GeneralSettingsTab: View {
+  @Environment(SettingsStore.self) private var settings
+  @Environment(LoginItem.self) private var loginItem
+
+  var body: some View {
+    @Bindable var settings = settings
+
+    SectionTitle("Startup")
+    SettingRow(label: "Launch at login") {
+      Toggle("Launch at login", isOn: Binding(get: { loginItem.isEnabled }, set: { loginItem.set($0) }))
+        .labelsHidden()
+        .toggleStyle(.switch)
+        .controlSize(.small)
+        .disabled(!loginItem.isAvailable)
+    }
+    if let note = loginItem.isAvailable ? loginItem.problem : "Available once installed with `make install`." {
+      Text(note).font(.caption2).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading)
+    }
 
     SectionTitle("Sampling")
     Picker("Refresh every", selection: $settings.config.refreshSeconds) {
@@ -42,17 +122,12 @@ struct SettingsView: View {
         Text(seconds < 1 ? "\(seconds, specifier: "%.1f") s" : "\(seconds, specifier: "%.0f") s").tag(seconds)
       }
     }
-    HStack {
-      Text("History")
-      Spacer()
-      Text("\(settings.config.historySamples) samples").monospacedDigit().foregroundStyle(.secondary)
-      Stepper("History", value: $settings.config.historySamples, in: Config.historyRange, step: 10)
+    .font(.callout)
+    SettingRow(label: "Live history", detail: "\(settings.config.historySamples) samples") {
+      Stepper("Live history", value: $settings.config.historySamples, in: Config.historyRange, step: 10)
         .labelsHidden()
     }
-    HStack {
-      Text("Top processes")
-      Spacer()
-      Text("\(settings.config.topProcessCount)").monospacedDigit().foregroundStyle(.secondary)
+    SettingRow(label: "Top processes", detail: "\(settings.config.topProcessCount)") {
       Stepper("Top processes", value: $settings.config.topProcessCount, in: Config.topProcessRange)
         .labelsHidden()
     }
@@ -62,6 +137,7 @@ struct SettingsView: View {
       Text("Binary (GiB)").tag(ByteUnits.binary)
       Text("Decimal (GB)").tag(ByteUnits.decimal)
     }
+    .font(.callout)
 
     SectionTitle("Config file")
     HStack {
@@ -79,18 +155,5 @@ struct SettingsView: View {
     let standard: [Double] = [0.5, 1, 2, 5, 10, 30]
     let current = settings.config.refreshSeconds
     return standard.contains(current) ? standard : (standard + [current]).sorted()
-  }
-
-  private func moveButton(_ id: ModuleID, by offset: Int, symbol: String) -> some View {
-    let modules = settings.config.modules
-    let index = modules.firstIndex { $0.id == id } ?? 0
-    let target = index + offset
-    return Button {
-      settings.config.modules.swapAt(index, target)
-    } label: {
-      Image(systemName: symbol)
-    }
-    .buttonStyle(.plain)
-    .disabled(!modules.indices.contains(target))
   }
 }

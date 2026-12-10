@@ -12,9 +12,14 @@ enum Route: Hashable {
 @MainActor
 @Observable
 final class Navigator {
-  private(set) var route: Route = .overview
+  private(set) var route: Route
   private(set) var isDrillingIn = true
   var pageHeight: CGFloat?
+  var settingsTab: SettingsTab = .modules
+
+  init(route: Route = .overview) {
+    self.route = route
+  }
 
   // The direction is published one turn before the route, so the page being removed already carries the matching exit edge.
   func go(to destination: Route) {
