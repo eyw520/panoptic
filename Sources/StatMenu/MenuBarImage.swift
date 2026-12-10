@@ -15,6 +15,8 @@ struct MenuBarItem: Sendable {
   var level: Double = 0
   var values: [String] = []
   var widestValue = ""
+  var figure = ""
+  var widestFigure = ""
 }
 
 // Every width comes from the configuration, never from the current reading, so the status item keeps its size as figures change.
@@ -31,6 +33,7 @@ struct MenuBarImage: Sendable {
   private let denseGap: CGFloat = 5
   private let denseChartWidth: CGFloat = 24
   private let denseGaugeWidth: CGFloat = 6
+  private let denseTextGap: CGFloat = 2
   private let denseLabelHeight: CGFloat = 6
 
   private var chartWidth: CGFloat { CGFloat(settings.chartWidth) }
@@ -50,55 +53,82 @@ struct MenuBarImage: Sendable {
     return image
   }
 
-  // Labels sit in one row under bare charts and slow readings shrink to a lettered gauge, so the set takes about a third of the chart layout's width.
+  // Names and figures share one small row under bare charts, and slow readings shrink to a gauge with its text beside it, so the set stays a fraction of the chart layout's width.
   private func denseImage(_ items: [MenuBarItem]) -> NSImage {
     let widths = items.map(denseWidth(of:))
     let total = widths.reduce(0, +) + denseGap * CGFloat(max(items.count - 1, 0))
+    let hasFigureRow = items.contains { $0.chart != nil && $0.form == .chart && !$0.figure.isEmpty }
+    let hasRow = settings.showCaptions || hasFigureRow
     return NSImage(size: NSSize(width: max(total, 1), height: height), flipped: false) { _ in
       var x: CGFloat = 0
       for (item, width) in zip(items, widths) {
-        drawDense(item, at: x)
+        drawDense(item, in: NSRect(x: x, y: 0, width: width, height: height), aboveRow: hasRow)
         x += width + denseGap
       }
       return true
     }
   }
 
-  private func denseGraphicWidth(of item: MenuBarItem) -> CGFloat {
-    guard item.chart != nil else { return 0 }
-    return item.form == .gauge ? denseGaugeWidth : denseChartWidth
+  private func figureSlot(of item: MenuBarItem) -> CGFloat {
+    item.figure.isEmpty ? 0 : textWidth(item.widestFigure, denseFigureAttributes)
+  }
+
+  private func denseName(of item: MenuBarItem) -> String? {
+    guard settings.showCaptions else { return nil }
+    return item.chart != nil && item.form == .gauge ? item.letter : item.caption
   }
 
   private func denseWidth(of item: MenuBarItem) -> CGFloat {
-    let parts = [denseGraphicWidth(of: item), valueSlot(of: item)].filter { $0 > 0 }
-    return parts.reduce(0, +) + partGap * CGFloat(max(parts.count - 1, 0))
-  }
-
-  private var denseGraphicFrame: (bottom: CGFloat, height: CGFloat) {
-    settings.showCaptions
-      ? (denseLabelHeight + 1, height - denseLabelHeight - 1) : ((height - chartHeight) / 2, chartHeight)
-  }
-
-  private func drawDense(_ item: MenuBarItem, at origin: CGFloat) {
-    var x = origin
-    if let chart = item.chart {
-      let width = denseGraphicWidth(of: item)
-      let frame = denseGraphicFrame
-      let rect = NSRect(x: x, y: frame.bottom, width: width, height: frame.height)
-      if item.form == .gauge {
-        drawGauge(item.level, in: rect)
-      } else {
-        draw(chart, in: rect, plate: false)
-      }
-      if settings.showCaptions {
-        let label = (item.form == .gauge ? item.letter : item.caption) as NSString
-        let size = label.size(withAttributes: denseLabelAttributes)
-        let point = NSPoint(x: x + (width - size.width) / 2, y: (denseLabelHeight - size.height) / 2)
-        label.draw(at: point, withAttributes: denseLabelAttributes)
-      }
-      x += width + partGap
+    let slot = figureSlot(of: item)
+    let name = denseName(of: item).map { textWidth($0, denseLabelAttributes) } ?? 0
+    guard item.chart != nil else { return max(name, slot) }
+    if item.form == .gauge {
+      return denseGaugeWidth + (slot > 0 ? denseTextGap + max(name, slot) : 0)
     }
-    drawValues(of: item, at: x)
+    return max(denseChartWidth, name + slot + (name > 0 && slot > 0 ? denseTextGap + 1 : 0))
+  }
+
+  private func drawDense(_ item: MenuBarItem, in slot: NSRect, aboveRow hasRow: Bool) {
+    let name = denseName(of: item)
+    let full = NSRect(x: slot.minX, y: (height - chartHeight) / 2, width: slot.width, height: chartHeight)
+    guard let chart = item.chart else {
+      drawStack(name: name, figure: item.figure, in: full)
+      return
+    }
+    let lift = hasRow ? denseLabelHeight + 1 : full.minY
+    let raised = NSRect(x: slot.minX, y: lift, width: slot.width, height: hasRow ? height - lift : chartHeight)
+    let row = NSRect(x: slot.minX, y: 0, width: slot.width, height: denseLabelHeight)
+
+    if item.form == .gauge, !item.figure.isEmpty {
+      drawGauge(item.level, in: NSRect(x: full.minX, y: full.minY, width: denseGaugeWidth, height: full.height))
+      let inset = denseGaugeWidth + denseTextGap
+      drawStack(name: name, figure: item.figure, in: full.insetBy(dx: inset / 2, dy: 0).offsetBy(dx: inset / 2, dy: 0))
+    } else if item.form == .gauge {
+      drawGauge(item.level, in: settings.showCaptions ? raised : full)
+      if let name { drawText(name, denseLabelAttributes, in: row, align: 0.5) }
+    } else {
+      draw(chart, in: raised, plate: false)
+      if let name { drawText(name, denseLabelAttributes, in: row, align: item.figure.isEmpty ? 0.5 : 0) }
+      if !item.figure.isEmpty { drawText(item.figure, denseFigureAttributes, in: row, align: 1) }
+    }
+  }
+
+  private func drawStack(name: String?, figure: String, in rect: NSRect) {
+    guard let name else {
+      drawText(figure, denseFigureAttributes, in: rect, align: 1)
+      return
+    }
+    let half = rect.height / 2
+    drawText(
+      name, denseLabelAttributes, in: NSRect(x: rect.minX, y: rect.midY, width: rect.width, height: half), align: 0)
+    drawText(
+      figure, denseFigureAttributes, in: NSRect(x: rect.minX, y: rect.minY, width: rect.width, height: half), align: 1)
+  }
+
+  private func drawText(_ text: String, _ attributes: [NSAttributedString.Key: Any], in rect: NSRect, align: CGFloat) {
+    let size = (text as NSString).size(withAttributes: attributes)
+    let point = NSPoint(x: rect.minX + (rect.width - size.width) * align, y: rect.midY - size.height / 2)
+    (text as NSString).draw(at: point, withAttributes: attributes)
   }
 
   private func drawGauge(_ level: Double, in track: NSRect) {
@@ -114,6 +144,11 @@ struct MenuBarImage: Sendable {
 
   private var denseLabelAttributes: [NSAttributedString.Key: Any] {
     [.font: NSFont.systemFont(ofSize: 6, weight: .bold), .foregroundColor: NSColor.black]
+  }
+
+  private var denseFigureAttributes: [NSAttributedString.Key: Any] {
+    let font = NSFont.monospacedDigitSystemFont(ofSize: 6, weight: .medium)
+    return [.font: font, .foregroundColor: NSColor.black.withAlphaComponent(0.75)]
   }
 
   private func chartImage(_ items: [MenuBarItem]) -> NSImage {

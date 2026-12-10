@@ -167,6 +167,10 @@ final class Monitor {
         "R " + formatCompactBytes(snapshot.disk.readRate, units: units),
       ]
       item.widestValue = "W " + widestRate
+      let isWriting = snapshot.disk.writeRate >= snapshot.disk.readRate
+      let busier = max(snapshot.disk.writeRate, snapshot.disk.readRate)
+      item.figure = (isWriting ? "W" : "R") + formatCompactBytes(busier, units: units)
+      item.widestFigure = "W" + widestRate
     case .storage:
       item = MenuBarItem(caption: "SSD", letter: "S", chart: .bar(snapshot.bootVolume?.usedFraction ?? 0))
       item.values = [snapshot.bootVolume.map { formatPercent($0.usedFraction) } ?? "–"]
@@ -179,11 +183,22 @@ final class Monitor {
         "↓ " + formatCompactBytes(snapshot.network.downRate, units: units),
       ]
       item.widestValue = "↑ " + widestRate
+      let isSending = snapshot.network.upRate > snapshot.network.downRate
+      let busier = max(snapshot.network.upRate, snapshot.network.downRate)
+      item.figure = (isSending ? "↑" : "↓") + formatCompactBytes(busier, units: units)
+      item.widestFigure = "↑" + widestRate
+    }
+    if item.figure.isEmpty {
+      item.figure = item.values.first ?? ""
+      item.widestFigure = item.widestValue
     }
     item.level = level(of: module.id)
     item.form = module.resolvedMenuBarForm
     if !module.showInMenuBar { item.chart = nil }
-    if !module.showValue { item.values = [] }
+    if !module.showValue {
+      item.values = []
+      item.figure = ""
+    }
     return item
   }
 

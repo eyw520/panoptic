@@ -48,7 +48,7 @@ func renderPreview(to directory: String) {
   bare.showCaptions = false
   let variants: [(String, MenuBarSettings, Bool)] = [
     ("menubar-dense", .default, false), ("menubar-dense-values", .default, true),
-    ("menubar-dense-bare", bare, false), ("menubar-charts", charts, false),
+    ("menubar-dense-bare", bare, false), ("menubar-dense-bare-values", bare, true), ("menubar-charts", charts, false),
     ("menubar-values", charts, true), ("menubar-bars", bars, false), ("menubar-compact", compact, false),
   ]
   for (name, menuBar, withValues) in variants {
@@ -57,6 +57,7 @@ func renderPreview(to directory: String) {
     if let image = monitor.menuBarImage { write(image, scale: 4, to: folder.appending(path: "\(name).png")) }
   }
   settings.config = .default
+  for index in settings.config.modules.indices { settings.config.modules[index].showValue = true }
   if let image = monitor.menuBarImage {
     write(
       image.tinted(.white), scale: 4, backdrop: NSColor(white: 0.22, alpha: 1),
