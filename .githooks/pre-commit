@@ -1,0 +1,57 @@
+#!/bin/sh
+# Pre-commit gate: block staged credentials, then run the repo's gate — the
+# enforcement behind "full gate green before each commit". SKIP_GATE=1 skips
+# the gate and nothing else, where --no-verify would also drop the scan and the
+# message check; CI still runs the gate.
+#
+# The gate result is CACHED by tree hash: if the exact tree being committed
+# already passed, the gate is skipped. This makes message-retry, --amend, and
+# repeated commits of identical content free. The cache is only trusted (and
+# only written) when the working tree matches the index for tracked files —
+# the gate runs against the working tree, so that is the soundness condition.
+#
+# A Makefile that defines `check-staged` gets that instead of `check`: the gate
+# scoped to what the staged change can reach (lint and types in full, only the
+# tests the change touches). CI still runs the whole of `make check`.
+
+hooks_dir=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
+
+if [ -x "$hooks_dir/secret-scan" ]; then
+  "$hooks_dir/secret-scan" || exit 1
+fi
+
+# For a commit whose one failing case was fixed and re-run on its own: the gate
+# is skipped and its cache left unwritten, so the next commit runs it again.
+if [ -n "${SKIP_GATE:-}" ]; then
+  echo "pre-commit: SKIP_GATE set — gate skipped; secret scan ran"
+  exit 0
+fi
+
+# Dormant without a Makefile: a toolchain-less repo must not block commits (or
+# teach --no-verify, which would also silently drop the secret scan above).
+if [ ! -f Makefile ] && [ ! -f makefile ]; then
+  echo "pre-commit: no Makefile — gate dormant; secret scan ran"
+  exit 0
+fi
+
+git_dir=$(git rev-parse --git-dir)
+cache="$git_dir/gate-pass"
+tree=$(git write-tree 2>/dev/null)
+worktree_matches_index() { git diff --quiet; }
+
+if [ -n "$tree" ] && worktree_matches_index \
+   && [ -f "$cache" ] && [ "$(cat "$cache")" = "$tree" ]; then
+  echo "pre-commit: gate already green for this exact tree ($tree) — skipping"
+  exit 0
+fi
+
+gate=check
+if grep -qE '^check-staged:' Makefile makefile 2>/dev/null; then gate=check-staged; fi
+# Git hands a hook its own plumbing environment, which a test that starts git in a scratch repository would inherit and turn on this repository's index: the gate runs without it and reads the staged names from STAGED_FILES.
+STAGED_FILES=$(git diff --cached --name-only)
+export STAGED_FILES
+( unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_PREFIX; make "$gate" ) || exit 1
+
+if [ -n "$tree" ] && worktree_matches_index; then
+  printf '%s\n' "$tree" > "$cache"
+fi
