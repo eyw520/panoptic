@@ -1,4 +1,4 @@
-import Foundation
+import AppKit
 import StatMenuCore
 
 @main
@@ -15,8 +15,17 @@ enum Entry {
     } else if arguments.contains("--snapshot") {
       printSnapshot()
     } else {
-      StatMenuApp.main()
+      runApp()
     }
+  }
+
+  // The app runs without a SwiftUI scene: every scene type brings a window of its own, and the settings one reopened empty on each launch.
+  @MainActor
+  private static func runApp() {
+    let delegate = AppDelegate()
+    let app = NSApplication.shared
+    app.delegate = delegate
+    withExtendedLifetime(delegate) { app.run() }
   }
 
   // Rates need two readings, so the snapshot waits one second between them.

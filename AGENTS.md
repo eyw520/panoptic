@@ -56,6 +56,7 @@ StatMenu is a macOS menu bar system monitor: a status item opens a pane with one
 - `history.plist` beside it holds a week of chart history: one-minute averages for a day, quarter-hour averages for seven.
 - Notifications and launch at login need the app bundle; both are inert under `swift run`, so exercise them from the installed copy.
 - `StatusItemController` owns the status item and the pane window, for clicks and the global shortcut alike. SwiftUI's menu bar scene is deliberately not used: its window cannot be opened from code, ignores synthetic clicks, and does not shrink back to its content, which left the pane floating below the menu bar.
+- The app declares no SwiftUI scene at all and runs `NSApplication` from `Entry`: a placeholder settings scene opened an empty window on launch.
 - The pane window is borderless and pinned by its top edge; a titled window adds a title bar inset above the content.
 - A new module is a case in `ModuleID`, a field in `Snapshot`, a reader, and a detail view; the compiler's exhaustive switches name every other place.
 - `make run` starts the app, `make snapshot` prints one reading of every module as JSON, `make app` assembles `dist/StatMenu.app`, `make install` copies it to `/Applications` and starts it.
