@@ -157,6 +157,13 @@ struct ProcessGroupRow: View {
       Text(value).font(.callout).monospacedDigit()
     }
     .help(group.executables.joined(separator: ", "))
+    .contentShape(Rectangle())
+    .contextMenu {
+      Button("Quit \(group.name)") { ProcessActions.stop(group, force: false) }
+      Button("Force Quit \(group.name)") { ProcessActions.stop(group, force: true) }
+      Divider()
+      Button("Open Activity Monitor") { ProcessActions.openActivityMonitor() }
+    }
   }
 
   @ViewBuilder private var icon: some View {
@@ -181,9 +188,27 @@ struct ProcessGroupRow: View {
   }
 }
 
+@MainActor
+enum ProcessActions {
+  // An app is asked to quit the way the Dock would ask, so it can save; anything else, or a forced stop, is signalled directly.
+  static func stop(_ group: ProcessGroup, force: Bool) {
+    if !force, let bundlePath = group.bundlePath {
+      let apps = group.pids.compactMap { NSRunningApplication(processIdentifier: $0) }
+      if let app = apps.first(where: { $0.bundleURL?.path == bundlePath }), app.terminate() { return }
+    }
+    for pid in group.pids where pid > 1 {
+      kill(pid, force ? SIGKILL : SIGTERM)
+    }
+  }
+
+  static func openActivityMonitor() {
+    NSWorkspace.shared.open(URL(fileURLWithPath: "/System/Applications/Utilities/Activity Monitor.app"))
+  }
+}
+
 struct ProcessList: View {
   enum Ranking {
-    case cpu, memory
+    case cpu, memory, network
   }
 
   @Environment(Monitor.self) private var monitor
@@ -193,17 +218,25 @@ struct ProcessList: View {
     let count = monitor.settings.config.topProcessCount
     if count > 0 {
       VStack(spacing: 4) {
-        SectionTitle("Top processes")
+        SectionTitle(ranking == .network ? "Top apps by traffic" : "Top processes")
         let rows = ranked.prefix(count)
         if rows.isEmpty {
-          Text("Reading…").font(.callout).foregroundStyle(.tertiary)
+          Text(monitor.processes.isEmpty ? "Reading…" : "No traffic right now.")
+            .font(.callout)
+            .foregroundStyle(.tertiary)
         }
         ForEach(rows) { row in
           ProcessGroupRow(group: row, value: value(for: row))
         }
       }
-      .onAppear { monitor.processInterest += 1 }
-      .onDisappear { monitor.processInterest -= 1 }
+      .onAppear {
+        monitor.processInterest += 1
+        if ranking == .network { monitor.trafficInterest += 1 }
+      }
+      .onDisappear {
+        monitor.processInterest -= 1
+        if ranking == .network { monitor.trafficInterest -= 1 }
+      }
     }
   }
 
@@ -211,6 +244,10 @@ struct ProcessList: View {
     switch ranking {
     case .cpu: monitor.processes.sorted { $0.cpuPercent > $1.cpuPercent }
     case .memory: monitor.processes.sorted { $0.memoryBytes > $1.memoryBytes }
+    case .network:
+      monitor.processes
+        .filter { $0.downRate + $0.upRate > 0 }
+        .sorted { $0.downRate + $0.upRate > $1.downRate + $1.upRate }
     }
   }
 
@@ -218,6 +255,8 @@ struct ProcessList: View {
     switch ranking {
     case .cpu: String(format: "%.1f%%", row.cpuPercent)
     case .memory: formatBytes(row.memoryBytes, units: monitor.units)
+    case .network:
+      "↓ \(formatCompactBytes(row.downRate, units: monitor.units))  ↑ \(formatCompactBytes(row.upRate, units: monitor.units))"
     }
   }
 }

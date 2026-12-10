@@ -239,6 +239,8 @@ struct NetworkDetail: View {
     StatRow(label: "Download", value: formatRate(network.downRate, units: units), tint: ModuleID.network.tint)
     StatRow(label: "Upload", value: formatRate(network.upRate, units: units), tint: .pink)
 
+    ProcessList(ranking: .network)
+
     ForEach(network.interfaces) { interface in
       SectionTitle(interface.name)
       StatRow(

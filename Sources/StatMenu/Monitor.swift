@@ -35,10 +35,12 @@ final class Monitor {
   private(set) var history: [Series: [Double]] = [:]
   private(set) var processes: [ProcessGroup] = []
   var processInterest = 0
+  var trafficInterest = 0
 
   @ObservationIgnored private let sampler: SystemSampler
   @ObservationIgnored private var loop: Task<Void, Never>?
   @ObservationIgnored private var readingProcesses = false
+  @ObservationIgnored private let processSampler = ProcessSampler()
 
   init(settings: SettingsStore) {
     let sampler = SystemSampler()
@@ -171,8 +173,9 @@ final class Monitor {
   private func refreshProcesses() {
     guard processInterest > 0, settings.config.topProcessCount > 0, !readingProcesses else { return }
     readingProcesses = true
+    let includeNetwork = trafficInterest > 0
     Task {
-      processes = await ProcessReader.read()
+      processes = await processSampler.read(includeNetwork: includeNetwork)
       readingProcesses = false
     }
   }

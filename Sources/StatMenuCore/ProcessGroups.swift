@@ -6,6 +6,8 @@ public struct ProcessRow: Sendable {
   public var path: String
   public var cpuPercent: Double
   public var memoryBytes: UInt64
+  public var downRate: Double = 0
+  public var upRate: Double = 0
 
   public init(pid: Int32, parent: Int32, path: String, cpuPercent: Double, memoryBytes: UInt64) {
     self.pid = pid
@@ -21,10 +23,13 @@ public struct ProcessGroup: Sendable, Identifiable, Equatable {
   public var launcher: String?
   public var executables: [String]
   public var bundlePath: String?
-  public var count: Int
-  public var cpuPercent: Double
-  public var memoryBytes: UInt64
+  public var pids: [Int32] = []
+  public var cpuPercent: Double = 0
+  public var memoryBytes: UInt64 = 0
+  public var downRate: Double = 0
+  public var upRate: Double = 0
 
+  public var count: Int { pids.count }
   public var id: String { "\(bundlePath ?? name)|\(launcher ?? "")" }
 }
 
@@ -50,6 +55,7 @@ private let daemonNames: [String: String] = [
   "syspolicyd": "Gatekeeper checks",
   "trustd": "Certificate checks",
   "coreaudiod": "Audio",
+  "mDNSResponder": "DNS lookups",
   "com.apple.WebKit.WebContent": "Web content (WebKit)",
   "com.apple.WebKit.Networking": "Web networking (WebKit)",
   "com.apple.WebKit.GPU": "Web graphics (WebKit)",
@@ -90,22 +96,23 @@ public func groupProcesses(_ rows: [ProcessRow]) -> [ProcessGroup] {
     let executable = (row.path as NSString).lastPathComponent
     var group: ProcessGroup
     if let bundle = owningBundle(of: row.path) {
-      group = ProcessGroup(
-        name: bundleName(bundle), executables: [], bundlePath: bundle, count: 0, cpuPercent: 0, memoryBytes: 0)
+      group = ProcessGroup(name: bundleName(bundle), executables: [], bundlePath: bundle)
     } else {
       group = ProcessGroup(
         name: daemonNames[executable] ?? executable,
         launcher: launcherBundle(of: row).map(bundleName),
-        executables: [], count: 0, cpuPercent: 0, memoryBytes: 0)
+        executables: [])
     }
     if let existing = groups[group.id] {
       group = existing
     } else {
       order.append(group.id)
     }
-    group.count += 1
+    group.pids.append(row.pid)
     group.cpuPercent += row.cpuPercent
     group.memoryBytes += row.memoryBytes
+    group.downRate += row.downRate
+    group.upRate += row.upRate
     if !group.executables.contains(executable) { group.executables.append(executable) }
     groups[group.id] = group
   }

@@ -168,20 +168,63 @@ func readVolumes() -> [Volume] {
   }
 }
 
-public enum ProcessReader {
-  public static func read() async -> [ProcessGroup] {
-    await Task.detached(priority: .utility) {
-      let process = Process()
-      let output = Pipe()
-      process.executableURL = URL(fileURLWithPath: "/bin/ps")
-      process.arguments = ["-Axo", "pid=,ppid=,pcpu=,rss=,comm="]
-      process.standardOutput = output
-      process.standardError = FileHandle.nullDevice
-      guard (try? process.run()) != nil else { return [] }
-      let data = output.fileHandleForReading.readDataToEndOfFile()
-      process.waitUntilExit()
-      return groupProcesses(parse(String(decoding: data, as: UTF8.self)))
-    }.value
+public actor ProcessSampler {
+  private var previousTraffic: [Int32: (incoming: UInt64, outgoing: UInt64)] = [:]
+  private var previousTime: TimeInterval?
+
+  public init() {}
+
+  // Per-process traffic costs a second tool run, so it is read only while the network page is showing.
+  public func read(includeNetwork: Bool) -> [ProcessGroup] {
+    var rows = Self.parse(Self.run("/bin/ps", ["-Axo", "pid=,ppid=,pcpu=,rss=,comm="]))
+    guard includeNetwork else {
+      previousTime = nil
+      return groupProcesses(rows)
+    }
+
+    let now = ProcessInfo.processInfo.systemUptime
+    let elapsed = previousTime.map { now - $0 } ?? 0
+    let traffic = Self.parseTraffic(
+      Self.run("/usr/bin/nettop", ["-P", "-L", "1", "-x", "-n", "-J", "bytes_in,bytes_out"]))
+    for index in rows.indices {
+      guard let current = traffic[rows[index].pid] else { continue }
+      let previous = previousTraffic[rows[index].pid]
+      rows[index].downRate = counterRate(previous: previous?.incoming, current: current.incoming, seconds: elapsed)
+      rows[index].upRate = counterRate(previous: previous?.outgoing, current: current.outgoing, seconds: elapsed)
+    }
+    previousTraffic = traffic
+    previousTime = now
+    return groupProcesses(rows)
+  }
+
+  private static func run(_ path: String, _ arguments: [String]) -> String {
+    let process = Process()
+    let output = Pipe()
+    process.executableURL = URL(fileURLWithPath: path)
+    process.arguments = arguments
+    process.standardOutput = output
+    process.standardError = FileHandle.nullDevice
+    guard (try? process.run()) != nil else { return "" }
+    let data = output.fileHandleForReading.readDataToEndOfFile()
+    process.waitUntilExit()
+    return String(decoding: data, as: UTF8.self)
+  }
+
+  // Each line is `name.pid,bytes_in,bytes_out,`; the name may itself contain dots, so the pid is what follows the last one.
+  static func parseTraffic(_ output: String) -> [Int32: (incoming: UInt64, outgoing: UInt64)] {
+    var traffic: [Int32: (incoming: UInt64, outgoing: UInt64)] = [:]
+    for line in output.split(separator: "\n") {
+      let fields = line.split(separator: ",", omittingEmptySubsequences: false)
+      guard
+        fields.count >= 3,
+        let dot = fields[0].lastIndex(of: "."),
+        let pid = Int32(fields[0][fields[0].index(after: dot)...]),
+        let incoming = UInt64(fields[1]),
+        let outgoing = UInt64(fields[2])
+      else { continue }
+      traffic[pid] = (incoming, outgoing)
+    }
+    return traffic
   }
 
   static func parse(_ output: String) -> [ProcessRow] {
