@@ -1,0 +1,59 @@
+# StatMenu
+
+A configurable macOS menu bar system monitor: small live charts in the menu bar, and a pane that breaks each one down.
+
+## What it shows
+
+Each module is a chart in the menu bar and a row in the pane; clicking a row opens its breakdown.
+
+| Module | Breakdown |
+| --- | --- |
+| CPU | User, system and idle load, load average, a bar per core, top apps by CPU |
+| GPU | Utilisation, renderer and tiler load, memory in use |
+| Memory | App, wired, compressed, cached and free memory, pressure, swap, top apps by memory |
+| Disk I/O | Read and write rates, per-disk rates and totals since boot |
+| Storage | Used, available and total capacity of every mounted volume |
+| Network | Download and upload rates, top apps by traffic, per-interface rates and totals |
+| Battery | Charge, state, time remaining, power draw, health, cycle count, connected device levels |
+
+Process lists are grouped by the app that owns each process, so a browser's helpers count as one row.
+Right-click a row to quit or force quit it.
+
+## Install
+
+StatMenu needs macOS 14 or later and a Swift 6 toolchain; the command line tools are enough.
+
+```sh
+make install
+```
+
+This builds a release, copies `StatMenu.app` to `/Applications` and starts it.
+
+## Configure
+
+Open the pane and click the gear.
+
+- **Modules**: show or hide each module in the pane, choose whether the menu bar draws its chart, its value or both, reorder modules, and click a module's icon to change its colour.
+- **Menu Bar**: switch between a chart per module and one thin gauge per module, pick filled or bar charts, set the chart width, and hide the captions.
+- **Alerts**: get a notification when CPU, memory or storage stays above a threshold, or the battery drops below one.
+- **General**: launch at login, a global shortcut that opens the pane, the refresh interval, history length, number of top processes, and byte units.
+
+Settings are stored in `~/Library/Application Support/StatMenu/config.json`.
+The file can be edited by hand and reloaded from the General tab; missing keys fall back to their defaults.
+Chart history for the last week is kept beside it in `history.plist`.
+
+## Develop
+
+| Command | Does |
+| --- | --- |
+| `make dev` | Wires the git hooks and builds, once after cloning |
+| `make run` | Runs the app from the build directory |
+| `make check` | Lint and tests: the gate the pre-commit hook runs |
+| `make fmt` | Formats the sources |
+| `make snapshot` | Prints one reading of every module as JSON |
+| `make preview` | Renders every pane page and menu bar variant to `dist/preview` as PNG files |
+| `make app` | Assembles `dist/StatMenu.app` |
+
+`Sources/StatMenuCore` reads the system and holds the logic that is tested; `Sources/StatMenu` is the app.
+Notifications and launch at login only work from the installed app bundle, not from `make run`.
+Conventions for contributors are in `AGENTS.md`.
