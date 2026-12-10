@@ -22,7 +22,7 @@ struct AlertSettingsTab: View {
             }
           )
         )
-        .toggleStyle(.checkbox)
+        .toggleStyle(.drawnCheckbox)
         Spacer()
         Stepper("Threshold", value: $rule.threshold, in: AlertRule.thresholdRange, step: 5).labelsHidden()
       }

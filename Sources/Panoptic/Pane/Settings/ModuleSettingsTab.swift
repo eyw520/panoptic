@@ -44,11 +44,11 @@ struct ModuleSettingsTab: View {
           .frame(maxWidth: .infinity, alignment: .leading)
           .contentShape(Rectangle())
           .onDrag { dragItem(for: module.id) }
-        Toggle("Show in pane", isOn: $module.showInPane).labelsHidden().frame(width: 40)
-        Toggle("Chart in menu bar", isOn: $module.showInMenuBar).labelsHidden().frame(width: 40)
-        Toggle("Value in menu bar", isOn: $module.showValue).labelsHidden().frame(width: 40)
+        Toggle(isOn: $module.showInPane) {}.accessibilityLabel("Show in pane").frame(width: 40)
+        Toggle(isOn: $module.showInMenuBar) {}.accessibilityLabel("Chart in menu bar").frame(width: 40)
+        Toggle(isOn: $module.showValue) {}.accessibilityLabel("Value in menu bar").frame(width: 40)
       }
-      .toggleStyle(.checkbox)
+      .toggleStyle(.drawnCheckbox)
       .font(.callout)
       .onDrop(of: [.text], delegate: ModuleDrop(target: module.id, settings: settings, navigator: navigator))
     }
