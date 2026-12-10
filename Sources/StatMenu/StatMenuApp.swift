@@ -13,10 +13,11 @@ struct StatMenuApp: App {
         .environment(monitor.settings)
         .environment(navigator)
     } label: {
-      if monitor.menuBarText.isEmpty {
+      let items = monitor.menuBarItems
+      if items.isEmpty {
         Image(systemName: "gauge.with.dots.needle.33percent")
       } else {
-        Text(monitor.menuBarText).monospacedDigit()
+        Image(nsImage: MenuBarImage.render(items))
       }
     }
     .menuBarExtraStyle(.window)

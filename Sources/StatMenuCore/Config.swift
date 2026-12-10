@@ -14,11 +14,13 @@ public struct ModuleSettings: Codable, Equatable, Sendable, Identifiable {
   public var id: ModuleID
   public var showInPane: Bool
   public var showInMenuBar: Bool
+  public var showValue: Bool
 
-  public init(id: ModuleID, showInPane: Bool = true, showInMenuBar: Bool = false) {
+  public init(id: ModuleID, showInPane: Bool = true, showInMenuBar: Bool = true, showValue: Bool = false) {
     self.id = id
     self.showInPane = showInPane
     self.showInMenuBar = showInMenuBar
+    self.showValue = showValue
   }
 }
 
@@ -38,7 +40,7 @@ public struct Config: Equatable, Sendable, Encodable {
     historySamples: 60,
     topProcessCount: 5,
     byteUnits: .binary,
-    modules: ModuleID.allCases.map { ModuleSettings(id: $0, showInMenuBar: $0 == .cpu || $0 == .memory) }
+    modules: ModuleID.allCases.map { ModuleSettings(id: $0) }
   )
 }
 
@@ -48,6 +50,7 @@ extension Config: Decodable {
     var id: String
     var showInPane: Bool?
     var showInMenuBar: Bool?
+    var showValue: Bool?
   }
 
   public init(from decoder: Decoder) throws {
@@ -71,7 +74,8 @@ extension Config: Decodable {
         ModuleSettings(
           id: id,
           showInPane: module.showInPane ?? true,
-          showInMenuBar: module.showInMenuBar ?? false
+          showInMenuBar: module.showInMenuBar ?? true,
+          showValue: module.showValue ?? false
         )
       )
     }

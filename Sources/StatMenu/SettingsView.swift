@@ -8,11 +8,12 @@ struct SettingsView: View {
   var body: some View {
     @Bindable var settings = settings
 
-    SectionTitle("Modules")
+    SectionTitle("Modules · pane and menu bar")
     HStack {
       Spacer()
-      Text("Pane").frame(width: 44)
-      Text("Menu bar").frame(width: 60)
+      Text("Pane").frame(width: 40)
+      Text("Chart").frame(width: 40)
+      Text("Value").frame(width: 40)
       Spacer().frame(width: 44)
     }
     .font(.caption2)
@@ -22,8 +23,9 @@ struct SettingsView: View {
         Image(systemName: module.id.symbol).foregroundStyle(module.id.tint).frame(width: 20)
         Text(module.id.title)
         Spacer()
-        Toggle("Show in pane", isOn: $module.showInPane).labelsHidden().frame(width: 44)
-        Toggle("Show in menu bar", isOn: $module.showInMenuBar).labelsHidden().frame(width: 60)
+        Toggle("Show in pane", isOn: $module.showInPane).labelsHidden().frame(width: 40)
+        Toggle("Chart in menu bar", isOn: $module.showInMenuBar).labelsHidden().frame(width: 40)
+        Toggle("Value in menu bar", isOn: $module.showValue).labelsHidden().frame(width: 40)
         HStack(spacing: 4) {
           moveButton(module.id, by: -1, symbol: "chevron.up")
           moveButton(module.id, by: 1, symbol: "chevron.down")

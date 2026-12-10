@@ -56,11 +56,10 @@ final class Monitor {
 
   var units: ByteUnits { settings.config.byteUnits }
 
-  var menuBarText: String {
+  var menuBarItems: [MenuBarItem] {
     settings.config.modules
-      .filter(\.showInMenuBar)
-      .map { menuBarText(for: $0.id) }
-      .joined(separator: "  ")
+      .filter { $0.showInMenuBar || $0.showValue }
+      .map { menuBarItem(for: $0) }
   }
 
   func values(_ series: Series) -> [Double] {
@@ -78,15 +77,40 @@ final class Monitor {
     }
   }
 
-  private func menuBarText(for module: ModuleID) -> String {
-    switch module {
-    case .cpu: "CPU \(headline(for: .cpu))"
-    case .memory: "MEM \(headline(for: .memory))"
-    case .disk: "DSK \(headline(for: .disk))"
-    case .storage: "SSD \(headline(for: .storage))"
+  private func menuBarItem(for module: ModuleSettings) -> MenuBarItem {
+    let widestRate = units == .binary ? "1023K" : "999K"
+    var item: MenuBarItem
+    switch module.id {
+    case .cpu:
+      item = MenuBarItem(caption: "CPU", chart: .area(values(.cpuBusy)))
+      item.values = [formatPercent(snapshot.cpu.total.busy)]
+      item.widestValue = "100%"
+    case .memory:
+      item = MenuBarItem(caption: "MEM", chart: .area(values(.memoryUsed)))
+      item.values = [formatPercent(snapshot.memory.usedFraction)]
+      item.widestValue = "100%"
+    case .disk:
+      item = MenuBarItem(caption: "I/O", chart: .mirrored(above: values(.diskWrite), below: values(.diskRead)))
+      item.values = [
+        "W " + formatCompactBytes(snapshot.disk.writeRate, units: units),
+        "R " + formatCompactBytes(snapshot.disk.readRate, units: units),
+      ]
+      item.widestValue = "W " + widestRate
+    case .storage:
+      item = MenuBarItem(caption: "SSD", chart: .bar(snapshot.bootVolume?.usedFraction ?? 0))
+      item.values = [snapshot.bootVolume.map { formatPercent($0.usedFraction) } ?? "–"]
+      item.widestValue = "100%"
     case .network:
-      "↓\(formatRate(snapshot.network.downRate, units: units)) ↑\(formatRate(snapshot.network.upRate, units: units))"
+      item = MenuBarItem(caption: "NET", chart: .mirrored(above: values(.networkUp), below: values(.networkDown)))
+      item.values = [
+        "↑ " + formatCompactBytes(snapshot.network.upRate, units: units),
+        "↓ " + formatCompactBytes(snapshot.network.downRate, units: units),
+      ]
+      item.widestValue = "↑ " + widestRate
     }
+    if !module.showInMenuBar { item.chart = nil }
+    if !module.showValue { item.values = [] }
+    return item
   }
 
   private func tick() {
