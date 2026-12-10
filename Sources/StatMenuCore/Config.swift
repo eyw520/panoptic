@@ -1,7 +1,7 @@
 import Foundation
 
 public enum ModuleID: String, Codable, CaseIterable, Sendable, Identifiable {
-  case cpu, memory, disk, storage, network
+  case cpu, gpu, memory, disk, storage, network, battery
 
   public var id: String { rawValue }
 }

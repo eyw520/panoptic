@@ -27,6 +27,8 @@ public final class SystemSampler {
 
     return Snapshot(
       cpu: sampleCPU(),
+      gpu: readGPU(),
+      battery: readBattery(),
       memory: readMemory(host: host),
       disk: DiskSnapshot(disks: sampleDisks(elapsed: elapsed)),
       volumes: volumes,

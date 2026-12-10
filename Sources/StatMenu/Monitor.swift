@@ -24,7 +24,7 @@ final class SettingsStore {
 }
 
 enum Series: Hashable {
-  case cpuBusy, memoryUsed, diskRead, diskWrite, networkDown, networkUp
+  case cpuBusy, gpuBusy, memoryUsed, diskRead, diskWrite, networkDown, networkUp, batteryLevel
 }
 
 @MainActor
@@ -58,8 +58,31 @@ final class Monitor {
 
   var menuBarItems: [MenuBarItem] {
     settings.config.modules
-      .filter { $0.showInMenuBar || $0.showValue }
+      .filter { ($0.showInMenuBar || $0.showValue) && isAvailable($0.id) }
       .map { menuBarItem(for: $0) }
+  }
+
+  // A desktop has no battery and some machines report no GPU statistics; those modules stay out of sight rather than empty.
+  func isAvailable(_ module: ModuleID) -> Bool {
+    switch module {
+    case .gpu: snapshot.gpu != nil
+    case .battery: snapshot.battery != nil
+    default: true
+    }
+  }
+
+  var batterySummary: String {
+    guard let battery = snapshot.battery else { return "–" }
+    var parts = [formatPercent(battery.level)]
+    if battery.isCharging {
+      parts.append("charging")
+    } else if battery.isPluggedIn {
+      parts.append("plugged in")
+    }
+    if let minutes = battery.minutesRemaining {
+      parts.append(String(format: "%d:%02d", minutes / 60, minutes % 60))
+    }
+    return parts.joined(separator: " · ")
   }
 
   func values(_ series: Series) -> [Double] {
@@ -69,6 +92,8 @@ final class Monitor {
   func headline(for module: ModuleID) -> String {
     switch module {
     case .cpu: formatPercent(snapshot.cpu.total.busy)
+    case .gpu: formatPercent(snapshot.gpu?.utilization ?? 0)
+    case .battery: batterySummary
     case .memory: formatPercent(snapshot.memory.usedFraction)
     case .disk: formatRate(snapshot.disk.readRate + snapshot.disk.writeRate, units: units)
     case .storage: snapshot.bootVolume.map { formatPercent($0.usedFraction) } ?? "–"
@@ -84,6 +109,14 @@ final class Monitor {
     case .cpu:
       item = MenuBarItem(caption: "CPU", chart: .area(values(.cpuBusy)))
       item.values = [formatPercent(snapshot.cpu.total.busy)]
+      item.widestValue = "100%"
+    case .gpu:
+      item = MenuBarItem(caption: "GPU", chart: .area(values(.gpuBusy)))
+      item.values = [formatPercent(snapshot.gpu?.utilization ?? 0)]
+      item.widestValue = "100%"
+    case .battery:
+      item = MenuBarItem(caption: "BAT", chart: .bar(snapshot.battery?.level ?? 0))
+      item.values = [formatPercent(snapshot.battery?.level ?? 0)]
       item.widestValue = "100%"
     case .memory:
       item = MenuBarItem(caption: "MEM", chart: .area(values(.memoryUsed)))
@@ -117,6 +150,8 @@ final class Monitor {
     snapshot = sampler.sample()
     record(.cpuBusy, snapshot.cpu.total.busy)
     record(.memoryUsed, snapshot.memory.usedFraction)
+    if let gpu = snapshot.gpu { record(.gpuBusy, gpu.utilization) }
+    if let battery = snapshot.battery { record(.batteryLevel, battery.level) }
     record(.diskRead, snapshot.disk.readRate)
     record(.diskWrite, snapshot.disk.writeRate)
     record(.networkDown, snapshot.network.downRate)

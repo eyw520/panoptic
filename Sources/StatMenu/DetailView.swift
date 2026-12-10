@@ -8,6 +8,8 @@ struct DetailView: View {
     VStack(spacing: 4) {
       switch module {
       case .cpu: CPUDetail()
+      case .gpu: GPUDetail()
+      case .battery: BatteryDetail()
       case .memory: MemoryDetail()
       case .disk: DiskDetail()
       case .storage: StorageDetail()
@@ -61,6 +63,69 @@ struct CoreBar: View {
     .background(.quaternary)
     .clipShape(RoundedRectangle(cornerRadius: 2))
     .help(formatPercent(load.busy))
+  }
+}
+
+struct GPUDetail: View {
+  @Environment(Monitor.self) private var monitor
+
+  var body: some View {
+    let units = monitor.units
+    ChartCard {
+      Sparkline(values: monitor.values(.gpuBusy), ceiling: 1, tint: ModuleID.gpu.tint)
+    }
+    if let gpu = monitor.snapshot.gpu {
+      StatRow(label: "Model", value: gpu.name)
+      StatRow(label: "Utilisation", value: formatPercent(gpu.utilization), tint: ModuleID.gpu.tint)
+      StatRow(label: "Renderer", value: formatPercent(gpu.renderer))
+      StatRow(label: "Tiler", value: formatPercent(gpu.tiler))
+      SectionTitle("Memory")
+      StatRow(label: "In use", value: formatBytes(gpu.memoryInUse, units: units))
+      StatRow(label: "Allocated", value: formatBytes(gpu.memoryAllocated, units: units))
+    } else {
+      Text("This Mac reports no GPU statistics.").font(.callout).foregroundStyle(.secondary)
+    }
+  }
+}
+
+struct BatteryDetail: View {
+  @Environment(Monitor.self) private var monitor
+
+  var body: some View {
+    if let battery = monitor.snapshot.battery {
+      ChartCard {
+        Sparkline(values: monitor.values(.batteryLevel), ceiling: 1, tint: ModuleID.battery.tint)
+      }
+      StatRow(label: "Charge", value: formatPercent(battery.level), tint: ModuleID.battery.tint)
+      StatRow(label: "State", value: state(of: battery))
+      if let minutes = battery.minutesRemaining {
+        StatRow(
+          label: battery.isCharging ? "Until full" : "Remaining",
+          value: String(format: "%d:%02d", minutes / 60, minutes % 60)
+        )
+      }
+      StatRow(label: "Power", value: String(format: "%+.1f W", battery.watts))
+
+      SectionTitle("Health")
+      if let health = battery.health {
+        StatRow(label: "Capacity", value: "\(formatPercent(health)) of design")
+      }
+      StatRow(label: "Cycles", value: "\(battery.cycleCount)")
+
+      if !battery.devices.isEmpty {
+        SectionTitle("Devices")
+        ForEach(battery.devices) { device in
+          StatRow(label: device.name, value: formatPercent(device.level))
+        }
+      }
+    } else {
+      Text("This Mac has no battery.").font(.callout).foregroundStyle(.secondary)
+    }
+  }
+
+  private func state(of battery: BatterySnapshot) -> String {
+    if battery.isCharging { return "Charging" }
+    return battery.isPluggedIn ? "Plugged in, not charging" : "On battery"
   }
 }
 

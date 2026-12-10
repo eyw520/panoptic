@@ -71,8 +71,37 @@ public struct NetworkSnapshot: Codable, Sendable {
   public var upRate: Double { interfaces.filter(\.isPhysical).reduce(0) { $0 + $1.upRate } }
 }
 
+public struct GPUSnapshot: Codable, Sendable {
+  public var name: String
+  public var utilization: Double
+  public var renderer: Double
+  public var tiler: Double
+  public var memoryInUse: UInt64
+  public var memoryAllocated: UInt64
+}
+
+public struct DeviceBattery: Codable, Sendable, Identifiable {
+  public var name: String
+  public var level: Double
+
+  public var id: String { name }
+}
+
+public struct BatterySnapshot: Codable, Sendable {
+  public var level: Double
+  public var isCharging: Bool
+  public var isPluggedIn: Bool
+  public var minutesRemaining: Int?
+  public var cycleCount: Int
+  public var health: Double?
+  public var watts: Double
+  public var devices: [DeviceBattery]
+}
+
 public struct Snapshot: Codable, Sendable {
   public var cpu: CPUSnapshot
+  public var gpu: GPUSnapshot?
+  public var battery: BatterySnapshot?
   public var memory: MemorySnapshot
   public var disk: DiskSnapshot
   public var volumes: [Volume]

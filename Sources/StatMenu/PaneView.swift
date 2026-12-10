@@ -117,7 +117,7 @@ struct OverviewView: View {
       .help("Quit StatMenu")
     }
 
-    let modules = monitor.settings.config.modules.filter(\.showInPane)
+    let modules = monitor.settings.config.modules.filter { $0.showInPane && monitor.isAvailable($0.id) }
     if modules.isEmpty {
       Text("Every module is hidden. Turn one on in Settings.")
         .font(.callout)
@@ -167,6 +167,10 @@ struct OverviewRow: View {
     switch module {
     case .cpu:
       Sparkline(values: monitor.values(.cpuBusy), ceiling: 1, tint: module.tint)
+    case .gpu:
+      Sparkline(values: monitor.values(.gpuBusy), ceiling: 1, tint: module.tint)
+    case .battery:
+      MeterBar(segments: [(monitor.snapshot.battery?.level ?? 0, module.tint)])
     case .memory:
       Sparkline(values: monitor.values(.memoryUsed), ceiling: 1, tint: module.tint)
     case .disk:

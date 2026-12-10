@@ -21,5 +21,6 @@ func aPartialConfigKeepsWhatItSets() throws {
 
   #expect(config.refreshSeconds == 5)
   #expect(config.modules.first == ModuleSettings(id: .network, showInPane: true, showInMenuBar: true))
-  #expect(config.modules.map(\.id).sorted { $0.rawValue < $1.rawValue } == [.cpu, .disk, .memory, .network, .storage])
+  let known: [ModuleID] = [.battery, .cpu, .disk, .gpu, .memory, .network, .storage]
+  #expect(config.modules.map(\.id).sorted { $0.rawValue < $1.rawValue } == known)
 }
