@@ -1,4 +1,5 @@
 import AppKit
+import StatMenuCore
 
 enum MenuBarChart: Sendable {
   case area([Double])
@@ -9,23 +10,38 @@ enum MenuBarChart: Sendable {
 struct MenuBarItem: Sendable {
   var caption: String
   var chart: MenuBarChart?
+  var level: Double = 0
   var values: [String] = []
   var widestValue = ""
 }
 
 // Every width comes from the configuration, never from the current reading, so the status item keeps its size as figures change.
-enum MenuBarImage {
-  static let samples = 30
+struct MenuBarImage: Sendable {
+  var settings: MenuBarSettings
 
-  private static let height: CGFloat = 18
-  private static let chartSize = CGSize(width: 30, height: 16)
-  private static let itemGap: CGFloat = 10
-  private static let partGap: CGFloat = 3
+  private let height: CGFloat = 18
+  private let chartHeight: CGFloat = 16
+  private let itemGap: CGFloat = 10
+  private let partGap: CGFloat = 3
+  private let gaugeWidth: CGFloat = 5
+  private let gaugeGap: CGFloat = 3
+  private let barPitch: CGFloat = 3
 
-  static func render(_ items: [MenuBarItem]) -> NSImage {
+  private var chartWidth: CGFloat { CGFloat(settings.chartWidth) }
+  private var samples: Int {
+    settings.chartStyle == .bars ? max(Int(chartWidth / barPitch), 2) : max(settings.chartWidth, 2)
+  }
+
+  func render(_ items: [MenuBarItem]) -> NSImage {
+    let image = settings.layout == .compact ? compactImage(items) : chartImage(items)
+    image.isTemplate = true
+    return image
+  }
+
+  private func chartImage(_ items: [MenuBarItem]) -> NSImage {
     let widths = items.map(width(of:))
     let total = widths.reduce(0, +) + itemGap * CGFloat(max(items.count - 1, 0))
-    let image = NSImage(size: NSSize(width: max(total, 1), height: height), flipped: false) { _ in
+    return NSImage(size: NSSize(width: max(total, 1), height: height), flipped: false) { _ in
       var x: CGFloat = 0
       for (item, width) in zip(items, widths) {
         draw(item, at: x)
@@ -33,50 +49,73 @@ enum MenuBarImage {
       }
       return true
     }
-    image.isTemplate = true
-    return image
   }
 
-  private static var captionAttributes: [NSAttributedString.Key: Any] {
+  // One thin level gauge per module: the whole set fits in the space a single chart takes.
+  private func compactImage(_ items: [MenuBarItem]) -> NSImage {
+    let total = gaugeWidth * CGFloat(items.count) + gaugeGap * CGFloat(max(items.count - 1, 0))
+    return NSImage(size: NSSize(width: max(total, 1), height: height), flipped: false) { _ in
+      for (index, item) in items.enumerated() {
+        let x = CGFloat(index) * (gaugeWidth + gaugeGap)
+        let track = NSRect(x: x, y: (height - chartHeight) / 2, width: gaugeWidth, height: chartHeight)
+        NSGraphicsContext.saveGraphicsState()
+        NSBezierPath(roundedRect: track, xRadius: 1.5, yRadius: 1.5).addClip()
+        NSColor.black.withAlphaComponent(0.2).setFill()
+        track.fill()
+        NSColor.black.withAlphaComponent(0.9).setFill()
+        let filled = chartHeight * CGFloat(min(max(item.level, 0), 1))
+        NSRect(x: x, y: track.minY, width: gaugeWidth, height: filled).fill()
+        NSGraphicsContext.restoreGraphicsState()
+      }
+      return true
+    }
+  }
+
+  private var captionAttributes: [NSAttributedString.Key: Any] {
     [.font: NSFont.systemFont(ofSize: 8, weight: .semibold), .foregroundColor: NSColor.black]
   }
 
-  private static func valueAttributes(lines: Int) -> [NSAttributedString.Key: Any] {
+  private func valueAttributes(lines: Int) -> [NSAttributedString.Key: Any] {
     let font = NSFont.monospacedDigitSystemFont(ofSize: lines > 1 ? 7.5 : 10, weight: .medium)
     return [.font: font, .foregroundColor: NSColor.black]
   }
 
-  private static func textWidth(_ text: String, _ attributes: [NSAttributedString.Key: Any]) -> CGFloat {
+  private func textWidth(_ text: String, _ attributes: [NSAttributedString.Key: Any]) -> CGFloat {
     ceil((text as NSString).size(withAttributes: attributes).width)
   }
 
-  private static func valueSlot(of item: MenuBarItem) -> CGFloat {
+  private func valueSlot(of item: MenuBarItem) -> CGFloat {
     item.values.isEmpty ? 0 : textWidth(item.widestValue, valueAttributes(lines: item.values.count))
   }
 
-  private static func width(of item: MenuBarItem) -> CGFloat {
-    var width = textWidth(item.caption, captionAttributes)
-    if item.chart != nil { width += partGap + chartSize.width }
-    if !item.values.isEmpty { width += partGap + valueSlot(of: item) }
-    return width
+  private func parts(of item: MenuBarItem) -> [CGFloat] {
+    var parts: [CGFloat] = []
+    if settings.showCaptions { parts.append(textWidth(item.caption, captionAttributes)) }
+    if item.chart != nil { parts.append(chartWidth) }
+    if !item.values.isEmpty { parts.append(valueSlot(of: item)) }
+    return parts
   }
 
-  private static func draw(_ item: MenuBarItem, at origin: CGFloat) {
+  private func width(of item: MenuBarItem) -> CGFloat {
+    let parts = parts(of: item)
+    return parts.reduce(0, +) + partGap * CGFloat(max(parts.count - 1, 0))
+  }
+
+  private func draw(_ item: MenuBarItem, at origin: CGFloat) {
     var x = origin
-    let caption = item.caption as NSString
-    let captionSize = caption.size(withAttributes: captionAttributes)
-    caption.draw(at: NSPoint(x: x, y: (height - captionSize.height) / 2), withAttributes: captionAttributes)
-    x += ceil(captionSize.width)
+    if settings.showCaptions {
+      let caption = item.caption as NSString
+      let size = caption.size(withAttributes: captionAttributes)
+      caption.draw(at: NSPoint(x: x, y: (height - size.height) / 2), withAttributes: captionAttributes)
+      x += ceil(size.width) + partGap
+    }
 
     if let chart = item.chart {
-      x += partGap
-      draw(
-        chart, in: NSRect(x: x, y: (height - chartSize.height) / 2, width: chartSize.width, height: chartSize.height))
-      x += chartSize.width
+      draw(chart, in: NSRect(x: x, y: (height - chartHeight) / 2, width: chartWidth, height: chartHeight))
+      x += chartWidth + partGap
     }
 
     guard !item.values.isEmpty else { return }
-    x += partGap
     let attributes = valueAttributes(lines: item.values.count)
     let slot = valueSlot(of: item)
     let lineHeight = height / CGFloat(item.values.count)
@@ -88,7 +127,7 @@ enum MenuBarImage {
     }
   }
 
-  private static func draw(_ chart: MenuBarChart, in rect: NSRect) {
+  private func draw(_ chart: MenuBarChart, in rect: NSRect) {
     NSGraphicsContext.saveGraphicsState()
     defer { NSGraphicsContext.restoreGraphicsState() }
     NSBezierPath(roundedRect: rect, xRadius: 2.5, yRadius: 2.5).addClip()
@@ -111,16 +150,26 @@ enum MenuBarImage {
   }
 
   // The newest sample sits on the right edge and older ones step left, so a short history grows in from the right.
-  private static func fill(_ values: [Double], ceiling: Double, from base: CGFloat, height: CGFloat, in rect: NSRect) {
+  private func fill(_ values: [Double], ceiling: Double, from base: CGFloat, height: CGFloat, in rect: NSRect) {
     let recent = Array(values.suffix(samples))
     guard recent.count > 1, ceiling > 0 else { return }
+    func extent(_ value: Double) -> CGFloat { height * CGFloat(min(max(value / ceiling, 0), 1)) }
+
+    if settings.chartStyle == .bars {
+      for (index, value) in recent.reversed().enumerated() {
+        let x = rect.maxX - barPitch * CGFloat(index + 1) + 0.5
+        let bar = NSRect(x: x, y: base, width: barPitch - 1, height: extent(value))
+        bar.standardized.fill()
+      }
+      return
+    }
+
     let step = rect.width / CGFloat(samples - 1)
     let path = NSBezierPath()
     let firstX = rect.maxX - step * CGFloat(recent.count - 1)
     path.move(to: NSPoint(x: firstX, y: base))
     for (index, value) in recent.enumerated() {
-      let fraction = CGFloat(min(max(value / ceiling, 0), 1))
-      path.line(to: NSPoint(x: firstX + step * CGFloat(index), y: base + height * fraction))
+      path.line(to: NSPoint(x: firstX + step * CGFloat(index), y: base + extent(value)))
     }
     path.line(to: NSPoint(x: rect.maxX, y: base))
     path.close()

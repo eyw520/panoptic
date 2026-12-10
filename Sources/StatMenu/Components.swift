@@ -26,7 +26,7 @@ extension ModuleID {
     }
   }
 
-  var tint: Color {
+  var defaultTint: TintName {
     switch self {
     case .cpu: .blue
     case .gpu: .indigo
@@ -37,6 +37,28 @@ extension ModuleID {
     case .battery: .mint
     }
   }
+}
+
+extension TintName {
+  var color: Color {
+    switch self {
+    case .blue: .blue
+    case .indigo: .indigo
+    case .purple: .purple
+    case .pink: .pink
+    case .red: .red
+    case .orange: .orange
+    case .yellow: .yellow
+    case .green: .green
+    case .mint: .mint
+    case .teal: .teal
+    case .gray: .gray
+    }
+  }
+}
+
+extension ModuleSettings {
+  var color: Color { (tint ?? id.defaultTint).color }
 }
 
 struct Sparkline: View {

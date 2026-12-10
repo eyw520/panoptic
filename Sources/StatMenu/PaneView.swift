@@ -142,7 +142,7 @@ struct OverviewRow: View {
   var body: some View {
     HStack(spacing: 8) {
       Image(systemName: module.symbol)
-        .foregroundStyle(module.tint)
+        .foregroundStyle(monitor.tint(module))
         .frame(width: 20)
       VStack(alignment: .leading, spacing: 1) {
         Text(module.title).font(.callout.weight(.medium))
@@ -166,19 +166,19 @@ struct OverviewRow: View {
   @ViewBuilder private var glance: some View {
     switch module {
     case .cpu:
-      Sparkline(values: monitor.values(.cpuBusy), ceiling: 1, tint: module.tint)
+      Sparkline(values: monitor.values(.cpuBusy), ceiling: 1, tint: monitor.tint(module))
     case .gpu:
-      Sparkline(values: monitor.values(.gpuBusy), ceiling: 1, tint: module.tint)
+      Sparkline(values: monitor.values(.gpuBusy), ceiling: 1, tint: monitor.tint(module))
     case .battery:
-      MeterBar(segments: [(monitor.snapshot.battery?.level ?? 0, module.tint)])
+      MeterBar(segments: [(monitor.snapshot.battery?.level ?? 0, monitor.tint(module))])
     case .memory:
-      Sparkline(values: monitor.values(.memoryUsed), ceiling: 1, tint: module.tint)
+      Sparkline(values: monitor.values(.memoryUsed), ceiling: 1, tint: monitor.tint(module))
     case .disk:
-      DualSparkline(first: monitor.values(.diskRead), second: monitor.values(.diskWrite), tint: module.tint)
+      DualSparkline(first: monitor.values(.diskRead), second: monitor.values(.diskWrite), tint: monitor.tint(module))
     case .network:
-      DualSparkline(first: monitor.values(.networkDown), second: monitor.values(.networkUp), tint: module.tint)
+      DualSparkline(first: monitor.values(.networkDown), second: monitor.values(.networkUp), tint: monitor.tint(module))
     case .storage:
-      MeterBar(segments: [(monitor.snapshot.bootVolume?.usedFraction ?? 0, module.tint)])
+      MeterBar(segments: [(monitor.snapshot.bootVolume?.usedFraction ?? 0, monitor.tint(module))])
     }
   }
 }

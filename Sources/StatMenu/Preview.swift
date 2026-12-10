@@ -36,10 +36,19 @@ func renderPreview(to directory: String) {
     if let image = renderer.nsImage { write(image, scale: 1, to: folder.appending(path: "\(name).png")) }
   }
 
-  for withValues in [false, true] {
+  var bars = MenuBarSettings.default
+  bars.chartStyle = .bars
+  bars.showCaptions = false
+  var compact = MenuBarSettings.default
+  compact.layout = .compact
+  let variants: [(String, MenuBarSettings, Bool)] = [
+    ("menubar-charts", .default, false), ("menubar-values", .default, true),
+    ("menubar-bars", bars, false), ("menubar-compact", compact, false),
+  ]
+  for (name, menuBar, withValues) in variants {
+    settings.config.menuBar = menuBar
     for index in settings.config.modules.indices { settings.config.modules[index].showValue = withValues }
-    let name = withValues ? "menubar-values" : "menubar-charts"
-    write(MenuBarImage.render(monitor.menuBarItems), scale: 4, to: folder.appending(path: "\(name).png"))
+    if let image = monitor.menuBarImage { write(image, scale: 4, to: folder.appending(path: "\(name).png")) }
   }
   print("Wrote previews to \(folder.path)")
 }

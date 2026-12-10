@@ -10,11 +10,52 @@ public enum ByteUnits: String, Codable, CaseIterable, Sendable {
   case binary, decimal
 }
 
+public enum TintName: String, Codable, CaseIterable, Sendable, Identifiable {
+  case blue, indigo, purple, pink, red, orange, yellow, green, mint, teal, gray
+
+  public var id: String { rawValue }
+}
+
+public enum MenuBarLayout: String, Codable, CaseIterable, Sendable {
+  case charts, compact
+}
+
+public enum MenuBarChartStyle: String, Codable, CaseIterable, Sendable {
+  case area, bars
+}
+
+public struct MenuBarSettings: Equatable, Sendable, Encodable {
+  public var layout: MenuBarLayout
+  public var chartStyle: MenuBarChartStyle
+  public var chartWidth: Int
+  public var showCaptions: Bool
+
+  public static let chartWidthRange = 16...60
+  public static let `default` = MenuBarSettings(layout: .charts, chartStyle: .area, chartWidth: 30, showCaptions: true)
+}
+
+extension MenuBarSettings: Decodable {
+  public init(from decoder: Decoder) throws {
+    let fallback = MenuBarSettings.default
+    let values = try decoder.container(keyedBy: CodingKeys.self)
+    layout =
+      (try values.decodeIfPresent(String.self, forKey: .layout)).flatMap(MenuBarLayout.init(rawValue:))
+      ?? fallback.layout
+    chartStyle =
+      (try values.decodeIfPresent(String.self, forKey: .chartStyle)).flatMap(MenuBarChartStyle.init(rawValue:))
+      ?? fallback.chartStyle
+    let width = try values.decodeIfPresent(Int.self, forKey: .chartWidth) ?? fallback.chartWidth
+    chartWidth = min(max(width, Self.chartWidthRange.lowerBound), Self.chartWidthRange.upperBound)
+    showCaptions = try values.decodeIfPresent(Bool.self, forKey: .showCaptions) ?? fallback.showCaptions
+  }
+}
+
 public struct ModuleSettings: Codable, Equatable, Sendable, Identifiable {
   public var id: ModuleID
   public var showInPane: Bool
   public var showInMenuBar: Bool
   public var showValue: Bool
+  public var tint: TintName?
 
   public init(id: ModuleID, showInPane: Bool = true, showInMenuBar: Bool = true, showValue: Bool = false) {
     self.id = id
@@ -29,6 +70,7 @@ public struct Config: Equatable, Sendable, Encodable {
   public var historySamples: Int
   public var topProcessCount: Int
   public var byteUnits: ByteUnits
+  public var menuBar: MenuBarSettings
   public var modules: [ModuleSettings]
 
   public static let refreshRange = 0.5...60.0
@@ -40,6 +82,7 @@ public struct Config: Equatable, Sendable, Encodable {
     historySamples: 60,
     topProcessCount: 5,
     byteUnits: .binary,
+    menuBar: .default,
     modules: ModuleID.allCases.map { ModuleSettings(id: $0) }
   )
 }
@@ -51,6 +94,7 @@ extension Config: Decodable {
     var showInPane: Bool?
     var showInMenuBar: Bool?
     var showValue: Bool?
+    var tint: String?
   }
 
   public init(from decoder: Decoder) throws {
@@ -66,18 +110,20 @@ extension Config: Decodable {
       (try values.decodeIfPresent(String.self, forKey: .byteUnits)).flatMap(ByteUnits.init(rawValue:))
       ?? fallback.byteUnits
 
+    menuBar = try values.decodeIfPresent(MenuBarSettings.self, forKey: .menuBar) ?? fallback.menuBar
+
     let stored = try values.decodeIfPresent([StoredModule].self, forKey: .modules) ?? []
     var resolved: [ModuleSettings] = []
     for module in stored {
       guard let id = ModuleID(rawValue: module.id), !resolved.contains(where: { $0.id == id }) else { continue }
-      resolved.append(
-        ModuleSettings(
-          id: id,
-          showInPane: module.showInPane ?? true,
-          showInMenuBar: module.showInMenuBar ?? true,
-          showValue: module.showValue ?? false
-        )
+      var settings = ModuleSettings(
+        id: id,
+        showInPane: module.showInPane ?? true,
+        showInMenuBar: module.showInMenuBar ?? true,
+        showValue: module.showValue ?? false
       )
+      settings.tint = module.tint.flatMap(TintName.init(rawValue:))
+      resolved.append(settings)
     }
     for module in fallback.modules where !resolved.contains(where: { $0.id == module.id }) {
       resolved.append(module)

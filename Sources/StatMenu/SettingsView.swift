@@ -4,6 +4,7 @@ import SwiftUI
 
 enum SettingsTab: String, CaseIterable, Identifiable {
   case modules = "Modules"
+  case menuBar = "Menu Bar"
   case general = "General"
 
   var id: String { rawValue }
@@ -22,6 +23,7 @@ struct SettingsView: View {
 
     switch navigator.settingsTab {
     case .modules: ModuleSettingsTab()
+    case .menuBar: MenuBarSettingsTab()
     case .general: GeneralSettingsTab()
     }
   }
@@ -62,7 +64,20 @@ struct ModuleSettingsTab: View {
     .padding(.top, 6)
     ForEach($settings.config.modules) { $module in
       HStack {
-        Image(systemName: module.id.symbol).foregroundStyle(module.id.tint).frame(width: 20)
+        Menu {
+          ForEach(TintName.allCases) { name in
+            Button(name.rawValue.capitalized) { module.tint = name }
+          }
+          Divider()
+          Button("Default") { module.tint = nil }
+        } label: {
+          Image(systemName: module.id.symbol).foregroundStyle(module.color)
+        }
+        .menuStyle(.borderlessButton)
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .frame(width: 20)
+        .help("Change colour")
         Text(module.id.title)
         Spacer()
         Toggle("Show in pane", isOn: $module.showInPane).labelsHidden().frame(width: 40)
@@ -77,7 +92,7 @@ struct ModuleSettingsTab: View {
       .toggleStyle(.checkbox)
       .font(.callout)
     }
-    Text("Chart and Value control what the menu bar shows for each module.")
+    Text("Chart and Value control what the menu bar shows for each module. Click a module's icon to change its colour.")
       .font(.caption2)
       .foregroundStyle(.secondary)
       .frame(maxWidth: .infinity, alignment: .leading)
@@ -94,6 +109,59 @@ struct ModuleSettingsTab: View {
     }
     .buttonStyle(.plain)
     .disabled(!modules.indices.contains(target))
+  }
+}
+
+struct MenuBarSettingsTab: View {
+  @Environment(SettingsStore.self) private var settings
+
+  var body: some View {
+    @Bindable var settings = settings
+    let isCompact = settings.config.menuBar.layout == .compact
+
+    SectionTitle("Layout")
+    Picker("Layout", selection: $settings.config.menuBar.layout) {
+      Text("Charts").tag(MenuBarLayout.charts)
+      Text("Compact gauges").tag(MenuBarLayout.compact)
+    }
+    .pickerStyle(.segmented)
+    .labelsHidden()
+    Text(
+      isCompact
+        ? "One thin level gauge per module, in the order set under Modules. Charts and values are hidden."
+        : "A chart per module, with an optional value beside it."
+    )
+    .font(.caption2)
+    .foregroundStyle(.secondary)
+    .frame(maxWidth: .infinity, alignment: .leading)
+
+    SectionTitle("Charts")
+    Picker("Style", selection: $settings.config.menuBar.chartStyle) {
+      Text("Filled area").tag(MenuBarChartStyle.area)
+      Text("Bars").tag(MenuBarChartStyle.bars)
+    }
+    .font(.callout)
+    .disabled(isCompact)
+    SettingRow(label: "Width", detail: "\(settings.config.menuBar.chartWidth) pt") {
+      Stepper(
+        "Width", value: $settings.config.menuBar.chartWidth, in: MenuBarSettings.chartWidthRange, step: 2
+      )
+      .labelsHidden()
+      .disabled(isCompact)
+    }
+    SettingRow(label: "Captions (CPU, MEM…)") {
+      Toggle("Captions", isOn: $settings.config.menuBar.showCaptions)
+        .labelsHidden()
+        .toggleStyle(.switch)
+        .controlSize(.small)
+        .disabled(isCompact)
+    }
+    Text(
+      "The menu bar is drawn in one colour so it follows the light or dark bar; module colours apply inside the pane."
+    )
+    .font(.caption2)
+    .foregroundStyle(.secondary)
+    .frame(maxWidth: .infinity, alignment: .leading)
   }
 }
 

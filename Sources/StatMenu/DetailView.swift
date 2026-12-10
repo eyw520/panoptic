@@ -25,7 +25,7 @@ struct CPUDetail: View {
   var body: some View {
     let cpu = monitor.snapshot.cpu
     ChartCard {
-      Sparkline(values: monitor.values(.cpuBusy), ceiling: 1, tint: ModuleID.cpu.tint)
+      Sparkline(values: monitor.values(.cpuBusy), ceiling: 1, tint: monitor.tint(.cpu))
     }
     StatRow(label: "User", value: formatPercent(cpu.total.user), tint: .blue)
     StatRow(label: "System", value: formatPercent(cpu.total.system), tint: .red)
@@ -72,11 +72,11 @@ struct GPUDetail: View {
   var body: some View {
     let units = monitor.units
     ChartCard {
-      Sparkline(values: monitor.values(.gpuBusy), ceiling: 1, tint: ModuleID.gpu.tint)
+      Sparkline(values: monitor.values(.gpuBusy), ceiling: 1, tint: monitor.tint(.gpu))
     }
     if let gpu = monitor.snapshot.gpu {
       StatRow(label: "Model", value: gpu.name)
-      StatRow(label: "Utilisation", value: formatPercent(gpu.utilization), tint: ModuleID.gpu.tint)
+      StatRow(label: "Utilisation", value: formatPercent(gpu.utilization), tint: monitor.tint(.gpu))
       StatRow(label: "Renderer", value: formatPercent(gpu.renderer))
       StatRow(label: "Tiler", value: formatPercent(gpu.tiler))
       SectionTitle("Memory")
@@ -94,9 +94,9 @@ struct BatteryDetail: View {
   var body: some View {
     if let battery = monitor.snapshot.battery {
       ChartCard {
-        Sparkline(values: monitor.values(.batteryLevel), ceiling: 1, tint: ModuleID.battery.tint)
+        Sparkline(values: monitor.values(.batteryLevel), ceiling: 1, tint: monitor.tint(.battery))
       }
-      StatRow(label: "Charge", value: formatPercent(battery.level), tint: ModuleID.battery.tint)
+      StatRow(label: "Charge", value: formatPercent(battery.level), tint: monitor.tint(.battery))
       StatRow(label: "State", value: state(of: battery))
       if let minutes = battery.minutesRemaining {
         StatRow(
@@ -137,7 +137,7 @@ struct MemoryDetail: View {
     let units = monitor.units
     let total = Double(max(memory.total, 1))
     ChartCard {
-      Sparkline(values: monitor.values(.memoryUsed), ceiling: 1, tint: ModuleID.memory.tint)
+      Sparkline(values: monitor.values(.memoryUsed), ceiling: 1, tint: monitor.tint(.memory))
     }
     StatRow(
       label: "Used",
@@ -185,10 +185,10 @@ struct DiskDetail: View {
       DualSparkline(
         first: monitor.values(.diskRead),
         second: monitor.values(.diskWrite),
-        tint: ModuleID.disk.tint
+        tint: monitor.tint(.disk)
       )
     }
-    StatRow(label: "Read", value: formatRate(disk.readRate, units: units), tint: ModuleID.disk.tint)
+    StatRow(label: "Read", value: formatRate(disk.readRate, units: units), tint: monitor.tint(.disk))
     StatRow(label: "Write", value: formatRate(disk.writeRate, units: units), tint: .pink)
 
     ForEach(disk.disks) { drive in
@@ -211,7 +211,7 @@ struct StorageDetail: View {
     }
     ForEach(monitor.snapshot.volumes) { volume in
       SectionTitle(volume.isInternal ? volume.name : "\(volume.name) · external")
-      MeterBar(segments: [(volume.usedFraction, ModuleID.storage.tint)])
+      MeterBar(segments: [(volume.usedFraction, monitor.tint(.storage))])
         .padding(.vertical, 2)
       StatRow(
         label: "Used",
@@ -233,10 +233,10 @@ struct NetworkDetail: View {
       DualSparkline(
         first: monitor.values(.networkDown),
         second: monitor.values(.networkUp),
-        tint: ModuleID.network.tint
+        tint: monitor.tint(.network)
       )
     }
-    StatRow(label: "Download", value: formatRate(network.downRate, units: units), tint: ModuleID.network.tint)
+    StatRow(label: "Download", value: formatRate(network.downRate, units: units), tint: monitor.tint(.network))
     StatRow(label: "Upload", value: formatRate(network.upRate, units: units), tint: .pink)
 
     ProcessList(ranking: .network)

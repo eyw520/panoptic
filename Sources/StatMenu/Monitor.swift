@@ -1,6 +1,7 @@
 import AppKit
 import Observation
 import StatMenuCore
+import SwiftUI
 
 @MainActor
 @Observable
@@ -57,6 +58,15 @@ final class Monitor {
   }
 
   var units: ByteUnits { settings.config.byteUnits }
+
+  func tint(_ module: ModuleID) -> Color {
+    settings.config.modules.first { $0.id == module }?.color ?? module.defaultTint.color
+  }
+
+  var menuBarImage: NSImage? {
+    let items = menuBarItems
+    return items.isEmpty ? nil : MenuBarImage(settings: settings.config.menuBar).render(items)
+  }
 
   var menuBarItems: [MenuBarItem] {
     settings.config.modules
@@ -143,9 +153,28 @@ final class Monitor {
       ]
       item.widestValue = "↑ " + widestRate
     }
+    item.level = level(of: module.id)
     if !module.showInMenuBar { item.chart = nil }
     if !module.showValue { item.values = [] }
     return item
+  }
+
+  // Rates have no natural ceiling, so the compact gauge shows them against the busiest moment still in the live history.
+  private func level(of module: ModuleID) -> Double {
+    func relative(_ first: Series, _ second: Series) -> Double {
+      let totals = zip(values(first), values(second)).map { $0 + $1 }
+      guard let peak = totals.max(), peak > 0, let latest = totals.last else { return 0 }
+      return latest / peak
+    }
+    switch module {
+    case .cpu: return snapshot.cpu.total.busy
+    case .gpu: return snapshot.gpu?.utilization ?? 0
+    case .memory: return snapshot.memory.usedFraction
+    case .storage: return snapshot.bootVolume?.usedFraction ?? 0
+    case .battery: return snapshot.battery?.level ?? 0
+    case .disk: return relative(.diskRead, .diskWrite)
+    case .network: return relative(.networkDown, .networkUp)
+    }
   }
 
   func tick(paneIsOpen: Bool = NSApp?.keyWindow != nil) {
