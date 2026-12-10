@@ -46,75 +46,9 @@ final class HotKeyCenter {
       1, &pressed, nil, nil)
   }
 
+  var onPress: (() -> Void)?
+
   static func togglePane() {
-    ShortcutPanel.shared.toggle()
-  }
-}
-
-// The menu bar scene offers no way to open its own window and ignores synthetic clicks, so the shortcut shows the same pane in a panel of its own, hung under the status item.
-@MainActor
-final class ShortcutPanel {
-  static let shared = ShortcutPanel()
-
-  var makeContent: (() -> NSViewController)?
-  private var panel: NSPanel?
-  private var topLeft = NSPoint.zero
-  private var observers: [NSObjectProtocol] = []
-
-  var isOpen: Bool { panel?.isVisible ?? false }
-
-  func toggle() {
-    if isOpen { close() } else { open() }
-  }
-
-  private func open() {
-    guard let makeContent else { return }
-    let panel = NSPanel(
-      contentRect: NSRect(x: 0, y: 0, width: 320, height: 300),
-      styleMask: [.titled, .fullSizeContentView, .nonactivatingPanel], backing: .buffered, defer: false)
-    panel.titleVisibility = .hidden
-    panel.titlebarAppearsTransparent = true
-    panel.isMovable = false
-    panel.level = .popUpMenu
-    panel.isReleasedWhenClosed = false
-    for button in [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton] {
-      panel.standardWindowButton(button)?.isHidden = true
-    }
-    panel.contentViewController = makeContent()
-    self.panel = panel
-
-    topLeft = anchor(width: panel.frame.width)
-    panel.setFrameTopLeftPoint(topLeft)
-    panel.makeKeyAndOrderFront(nil)
-    NSApp.activate(ignoringOtherApps: true)
-
-    let center = NotificationCenter.default
-    observers = [
-      center.addObserver(forName: NSWindow.didResignKeyNotification, object: panel, queue: .main) { [weak self] _ in
-        MainActor.assumeIsolated { self?.close() }
-      },
-      // A window resizes from its bottom edge; the pane should hang from the menu bar instead.
-      center.addObserver(forName: NSWindow.didResizeNotification, object: panel, queue: .main) { [weak self] _ in
-        MainActor.assumeIsolated {
-          guard let self else { return }
-          self.panel?.setFrameTopLeftPoint(self.topLeft)
-        }
-      },
-    ]
-  }
-
-  private func close() {
-    observers.forEach(NotificationCenter.default.removeObserver)
-    observers = []
-    panel?.close()
-    panel = nil
-  }
-
-  private func anchor(width: CGFloat) -> NSPoint {
-    let screen = NSScreen.main?.visibleFrame ?? .zero
-    let item = NSApp.windows.first { $0.className.contains("StatusBar") && $0.screen == NSScreen.main }?.frame
-    let centre = item?.midX ?? screen.maxX - width / 2
-    let x = min(max(centre - width / 2, screen.minX + 8), screen.maxX - width - 8)
-    return NSPoint(x: x, y: screen.maxY - 4)
+    shared.onPress?()
   }
 }
