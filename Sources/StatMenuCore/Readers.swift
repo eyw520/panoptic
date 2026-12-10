@@ -169,33 +169,35 @@ func readVolumes() -> [Volume] {
 }
 
 public enum ProcessReader {
-  public static func read() async -> [ProcessRow] {
+  public static func read() async -> [ProcessGroup] {
     await Task.detached(priority: .utility) {
       let process = Process()
       let output = Pipe()
       process.executableURL = URL(fileURLWithPath: "/bin/ps")
-      process.arguments = ["-Aceo", "pid=,pcpu=,rss=,comm="]
+      process.arguments = ["-Axo", "pid=,ppid=,pcpu=,rss=,comm="]
       process.standardOutput = output
       process.standardError = FileHandle.nullDevice
       guard (try? process.run()) != nil else { return [] }
       let data = output.fileHandleForReading.readDataToEndOfFile()
       process.waitUntilExit()
-      return parse(String(decoding: data, as: UTF8.self))
+      return groupProcesses(parse(String(decoding: data, as: UTF8.self)))
     }.value
   }
 
   static func parse(_ output: String) -> [ProcessRow] {
     output.split(separator: "\n").compactMap { line in
-      let fields = line.split(separator: " ", maxSplits: 3, omittingEmptySubsequences: true)
+      let fields = line.split(separator: " ", maxSplits: 4, omittingEmptySubsequences: true)
       guard
-        fields.count == 4,
+        fields.count == 5,
         let pid = Int32(fields[0]),
-        let cpu = Double(fields[1]),
-        let residentKilobytes = UInt64(fields[2])
+        let parent = Int32(fields[1]),
+        let cpu = Double(fields[2]),
+        let residentKilobytes = UInt64(fields[3])
       else { return nil }
       return ProcessRow(
         pid: pid,
-        name: fields[3].trimmingCharacters(in: .whitespaces),
+        parent: parent,
+        path: fields[4].trimmingCharacters(in: .whitespaces),
         cpuPercent: cpu,
         memoryBytes: residentKilobytes * 1024
       )

@@ -33,7 +33,7 @@ final class Monitor {
   let settings: SettingsStore
   private(set) var snapshot: Snapshot
   private(set) var history: [Series: [Double]] = [:]
-  private(set) var processes: [ProcessRow] = []
+  private(set) var processes: [ProcessGroup] = []
   var processInterest = 0
 
   @ObservationIgnored private let sampler: SystemSampler

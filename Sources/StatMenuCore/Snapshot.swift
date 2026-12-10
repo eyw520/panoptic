@@ -71,15 +71,6 @@ public struct NetworkSnapshot: Codable, Sendable {
   public var upRate: Double { interfaces.filter(\.isPhysical).reduce(0) { $0 + $1.upRate } }
 }
 
-public struct ProcessRow: Codable, Sendable, Identifiable {
-  public var pid: Int32
-  public var name: String
-  public var cpuPercent: Double
-  public var memoryBytes: UInt64
-
-  public var id: Int32 { pid }
-}
-
 public struct Snapshot: Codable, Sendable {
   public var cpu: CPUSnapshot
   public var memory: MemorySnapshot
