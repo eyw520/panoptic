@@ -46,11 +46,14 @@ When this file and an enforcing hook disagree, the hook wins — fix whichever i
 
 ## This repository
 
-Panoptic is a macOS menu bar system monitor: a status item opens a pane with one row per module (CPU, memory, disk I/O, storage, network), and each row opens that module's breakdown.
+Panoptic is a macOS menu bar system monitor: a status item opens a pane with one row per module (CPU, GPU, memory, disk I/O, storage, network, battery), and each row opens that module's breakdown.
 
 - Work lands directly on `main`: the project is single-threaded, so no feature branches or worktrees.
-- `Sources/PanopticCore` reads the system and holds everything testable: counter arithmetic, the config file, formatting. It imports no UI framework.
-- `Sources/Panoptic` is the SwiftUI app: `Monitor` samples on a timer and keeps history, the views only render it.
+- The code map is the Layout table in `README.md`; a file that moves or appears changes that table in the same commit.
+- `Sources/PanopticCore` reads the system and holds everything testable: counter arithmetic, the config file, formatting. It imports no UI framework, and stays flat because a dozen files need no folders.
+- `Sources/Panoptic` is the SwiftUI app, in folders by role: `Monitor` samples on a timer and keeps history, the views only render it.
+- Dependencies in the app point one way, `App` → `Pane` → `State` → `MenuBar` and `System`; anything both `State` and `Pane` need sits at the top level beside them.
+- One file holds one concept and is named for it; a file named for a pattern, such as components or helpers, is a sign it should be split.
 - The menu bar label is one image drawn by `MenuBarImage`; its width must depend on the configuration only, never on a reading, or the status item shifts as figures change.
 - Settings persist to `~/Library/Application Support/Panoptic/config.json`; the decoder accepts partial and hand-edited files, so a new setting needs a default there rather than a migration.
 - `history.plist` beside it holds a week of chart history: one-minute averages for a day, quarter-hour averages for seven.

@@ -21,7 +21,7 @@ Right-click a row to quit or force quit it.
 
 ## Install
 
-Panoptic needs macOS 14 or later and a Swift 6 toolchain; the command line tools are enough.
+Panoptic needs macOS 14 or later and a Swift 6.2 or later toolchain; the command line tools are enough.
 
 ```sh
 make install
@@ -59,6 +59,27 @@ Chart history for the last week is kept beside it in `history.plist`.
 | `make preview` | Renders every pane page and menu bar variant to `dist/preview` as PNG files |
 | `make app` | Assembles `dist/Panoptic.app` |
 
-`Sources/PanopticCore` reads the system and holds the logic that is tested; `Sources/Panoptic` is the app.
+## Layout
+
+`Sources/PanopticCore` reads the system and holds the logic that is tested; it imports no UI framework.
+`Sources/Panoptic` is the app, and depends on the core in one direction only.
+
+| Path | Holds |
+| --- | --- |
+| `PanopticCore/Snapshot.swift`, `Counters.swift` | What one reading of the machine contains, and the arithmetic that turns raw counters into loads and rates |
+| `PanopticCore/SystemSampler.swift`, `SystemReaders.swift`, `PowerReaders.swift` | The sampler and the system calls behind it: CPU, memory, disks, interfaces and volumes, then GPU and batteries |
+| `PanopticCore/ProcessSampler.swift`, `ProcessGroups.swift` | The process list, and its grouping by owning app |
+| `PanopticCore/Config.swift`, `HotKeySpec.swift` | The settings file and its lenient decoding, and the shortcut syntax |
+| `PanopticCore/HistoryStore.swift`, `Alerts.swift`, `Formatting.swift` | A week of chart history, alert rules and their firing logic, and number formatting |
+| `Panoptic/App` | The entry point with its command line flags, and the controller that owns the status item and the pane window |
+| `Panoptic/State` | `Monitor`, which samples on a timer and keeps history, and the store that persists settings |
+| `Panoptic/MenuBar` | The single image the status item shows, and the items it is drawn from |
+| `Panoptic/Pane` | The pane: navigation, the overview, each module's detail page, `Settings` with one file per tab, and the shared `Parts` |
+| `Panoptic/System` | The global shortcut, launch at login and notifications |
+| `Panoptic/Tooling` | Renderers that run from the command line: the layout previews and the app icon |
+| `Panoptic/ModuleAppearance.swift` | Each module's title, symbol and colour, shared by the state and the pane |
+
+The arrows run `App` → `Pane` → `State` → `MenuBar` and `System`.
+
 Notifications and launch at login only work from the installed app bundle, not from `make run`.
 Conventions for contributors are in `AGENTS.md`.
