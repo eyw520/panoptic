@@ -34,7 +34,7 @@ final class Navigator {
 struct PaneView: View {
   @Environment(Navigator.self) private var navigator
 
-  private static let width: CGFloat = 320
+  static let width: CGFloat = 320
 
   var body: some View {
     let route = Binding(get: { navigator.route }, set: { navigator.go(to: $0) })

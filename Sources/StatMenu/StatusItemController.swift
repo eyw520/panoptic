@@ -11,7 +11,6 @@ final class StatusItemController: NSObject {
 
   private let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
   private var panel: NSPanel?
-  private var topLeft = NSPoint.zero
   private var observers: [NSObjectProtocol] = []
   private var closedAt: TimeInterval = 0
 
@@ -69,8 +68,7 @@ final class StatusItemController: NSObject {
     panel.contentViewController = content
     self.panel = panel
 
-    topLeft = anchor(width: panel.frame.width)
-    panel.setFrameTopLeftPoint(topLeft)
+    panel.setFrameTopLeftPoint(anchor(width: PaneView.width))
     panel.makeKeyAndOrderFront(nil)
     NSApp.activate(ignoringOtherApps: true)
 
@@ -79,11 +77,11 @@ final class StatusItemController: NSObject {
       center.addObserver(forName: NSWindow.didResignKeyNotification, object: panel, queue: .main) { [weak self] _ in
         MainActor.assumeIsolated { self?.closePane() }
       },
-      // A window resizes from its bottom edge; the pane hangs from the menu bar, so its top edge is put back each time.
+      // A window resizes from its bottom-left corner and starts with no width; the pane is put back under the middle of the status item each time.
       center.addObserver(forName: NSWindow.didResizeNotification, object: panel, queue: .main) { [weak self] _ in
         MainActor.assumeIsolated {
-          guard let self else { return }
-          self.panel?.setFrameTopLeftPoint(self.topLeft)
+          guard let self, let panel = self.panel else { return }
+          panel.setFrameTopLeftPoint(self.anchor(width: panel.frame.width))
         }
       },
     ]
