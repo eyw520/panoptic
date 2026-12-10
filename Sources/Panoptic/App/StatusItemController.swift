@@ -53,38 +53,39 @@ final class StatusItemController: NSObject {
     panel.isReleasedWhenClosed = false
     panel.isOpaque = false
     panel.backgroundColor = .clear
-    panel.hasShadow = true
+    panel.hasShadow = false
 
-    let pane = PaneView()
-      .frame(maxHeight: .infinity, alignment: .top)
-      .background(PaneBackground())
-      .clipShape(RoundedRectangle(cornerRadius: 10))
+    let margin = PaneCanvas.margin
+    let pane = PaneCanvas()
       .environment(monitor)
       .environment(monitor.settings)
       .environment(navigator)
       .environment(loginItem)
     let content = NSHostingController(rootView: pane)
-    content.sizingOptions = .preferredContentSize
+    content.sizingOptions = []
     panel.contentViewController = content
+    let screen = (statusItem.button?.window?.screen ?? NSScreen.main)?.visibleFrame ?? .zero
+    panel.setContentSize(NSSize(width: PaneView.width + margin * 2, height: max(screen.height - 2, 200)))
+    panel.paneFrame = { [weak panel, navigator] in
+      let canvas = panel?.frame.size ?? .zero
+      let height = navigator.pageHeight ?? canvas.height
+      return NSRect(x: margin, y: canvas.height - height, width: PaneView.width, height: height)
+    }
+    panel.onClickOutside = { [weak self] in self?.closePane() }
     self.panel = panel
 
-    panel.setFrameTopLeftPoint(anchor(width: PaneView.width))
+    let corner = anchor(width: PaneView.width)
+    panel.setFrameTopLeftPoint(NSPoint(x: corner.x - margin, y: corner.y))
     panel.makeKeyAndOrderFront(nil)
     NSApp.activate(ignoringOtherApps: true)
     monitor.paneDidOpen()
 
-    let center = NotificationCenter.default
     observers = [
-      center.addObserver(forName: NSWindow.didResignKeyNotification, object: panel, queue: .main) { [weak self] _ in
+      NotificationCenter.default.addObserver(
+        forName: NSWindow.didResignKeyNotification, object: panel, queue: .main
+      ) { [weak self] _ in
         MainActor.assumeIsolated { self?.closePane() }
-      },
-      // A window resizes from its bottom-left corner and starts with no width; the pane is put back under the middle of the status item each time.
-      center.addObserver(forName: NSWindow.didResizeNotification, object: panel, queue: .main) { [weak self] _ in
-        MainActor.assumeIsolated {
-          guard let self, let panel = self.panel else { return }
-          panel.setFrameTopLeftPoint(self.anchor(width: panel.frame.width))
-        }
-      },
+      }
     ]
   }
 
@@ -107,7 +108,49 @@ final class StatusItemController: NSObject {
 
 // A title bar would add its own inset above the content, so the pane is a bare panel that is still allowed to take key focus.
 final class KeyPanel: NSPanel {
+  var paneFrame: () -> NSRect = { .zero }
+  var onClickOutside: () -> Void = {}
+
   override var canBecomeKey: Bool { true }
+
+  // The window is taller than the pane it shows; a click that reaches its empty part is a click away from the pane.
+  override func sendEvent(_ event: NSEvent) {
+    let isClick = event.type == .leftMouseDown || event.type == .rightMouseDown
+    if isClick, !paneFrame().contains(event.locationInWindow) {
+      onClickOutside()
+    } else {
+      super.sendEvent(event)
+    }
+  }
+}
+
+// The window never changes size: it is a transparent canvas as tall as the screen allows, and the pane inside it grows and shrinks with the page. Resizing the window itself can only jump, not animate with the page change.
+struct PaneCanvas: View {
+  static let margin: CGFloat = 28
+  private static let shape = RoundedRectangle(cornerRadius: 10)
+
+  var body: some View {
+    PaneView()
+      .background(PaneBackground())
+      .clipShape(Self.shape)
+      .background(shadow)
+      .padding(.horizontal, Self.margin)
+      .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+  }
+
+  // The window's own shadow would follow the canvas, not the pane, so the pane draws one; its inside is cut away so nothing shows through the translucent background.
+  private var shadow: some View {
+    Self.shape
+      .fill(.black.opacity(0.4))
+      .blur(radius: 12)
+      .offset(y: 5)
+      .mask {
+        Rectangle()
+          .padding(-Self.margin)
+          .overlay { Self.shape.blendMode(.destinationOut) }
+          .compositingGroup()
+      }
+  }
 }
 
 struct PaneBackground: NSViewRepresentable {

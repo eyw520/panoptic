@@ -13,7 +13,7 @@ enum Route: Hashable {
 final class Navigator {
   private(set) var route: Route
   private(set) var isDrillingIn = true
-  var pageHeight: CGFloat?
+  private(set) var pageHeight: CGFloat?
   var settingsTab: SettingsTab = .modules
   var draggedModule: ModuleID?
 
@@ -26,7 +26,19 @@ final class Navigator {
     guard destination != route else { return }
     isDrillingIn = destination != .overview
     Task {
-      withAnimation(.snappy(duration: 0.28)) { route = destination }
+      withAnimation(Self.motion) { route = destination }
+    }
+  }
+
+  private static let motion = Animation.snappy(duration: 0.3)
+
+  // The pane's height follows the page on the same curve as the page change, so the two move as one; the first height has nothing to move from.
+  func fit(height: CGFloat) {
+    guard height != pageHeight else { return }
+    if pageHeight == nil {
+      pageHeight = height
+    } else {
+      withAnimation(Self.motion) { pageHeight = height }
     }
   }
 }

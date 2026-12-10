@@ -30,7 +30,7 @@ struct PaneView: View {
       .onGeometryChange(for: CGFloat.self) {
         $0.size.height
       } action: {
-        navigator.pageHeight = $0
+        navigator.fit(height: $0)
       }
       .id(navigator.route)
       .transition(

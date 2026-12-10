@@ -61,6 +61,7 @@ Panoptic is a macOS menu bar system monitor: a status item opens a pane with one
 - `StatusItemController` owns the status item and the pane window, for clicks and the global shortcut alike. SwiftUI's menu bar scene is deliberately not used: its window cannot be opened from code, ignores synthetic clicks, and does not shrink back to its content, which left the pane floating below the menu bar.
 - The app declares no SwiftUI scene at all and runs `NSApplication` from `Entry`: a placeholder settings scene opened an empty window on launch.
 - The pane window is borderless and pinned by its top edge; a titled window adds a title bar inset above the content.
+- The pane window never resizes: it is a transparent canvas as tall as the screen allows, and `PaneCanvas` grows and shrinks the pane inside it on the same animation as the page change. Resizing the window per page made the height jump mid-slide, so the pane also draws its own shadow and the panel closes on a click in its empty part.
 - A new module is a case in `ModuleID`, a field in `Snapshot`, a reader, and a detail view; the compiler's exhaustive switches name every other place.
 - `make run` starts the app, `make snapshot` prints one reading of every module as JSON, `make app` assembles `dist/Panoptic.app`, `make install` copies it to `/Applications` and starts it.
 - `make preview` renders every pane page and the menu bar image to `dist/preview` as PNG files: the way to check layout from a session that cannot capture the screen. Native controls draw as placeholders there.
