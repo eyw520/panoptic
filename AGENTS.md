@@ -53,5 +53,5 @@ StatMenu is a macOS menu bar system monitor: a status item opens a pane with one
 - `Sources/StatMenu` is the SwiftUI app: `Monitor` samples on a timer and keeps history, the views only render it.
 - Settings persist to `~/Library/Application Support/StatMenu/config.json`; the decoder accepts partial and hand-edited files, so a new setting needs a default there rather than a migration.
 - A new module is a case in `ModuleID`, a field in `Snapshot`, a reader, and a detail view; the compiler's exhaustive switches name every other place.
-- `make run` starts the app, `make snapshot` prints one reading of every module as JSON, `make app` assembles `dist/StatMenu.app`.
+- `make run` starts the app, `make snapshot` prints one reading of every module as JSON, `make app` assembles `dist/StatMenu.app`, `make install` copies it to `/Applications` and starts it.
 - The package builds with the command line tools alone, which ship no SwiftUI macro plugin: `@State` does not compile there, so view state lives in `@Observable` objects.
