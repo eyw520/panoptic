@@ -65,7 +65,7 @@ struct MenuBarImage: Sendable {
     let name = denseName(of: item).map { textWidth($0, denseLabelAttributes) } ?? 0
     guard item.chart != nil else { return max(name, slot) }
     if item.form == .gauge {
-      return denseGaugeWidth + (slot > 0 ? denseTextGap + max(name, slot) : 0)
+      return denseGaugeWidth + (slot > 0 ? denseTextGap + slot : 0)
     }
     return max(denseChartWidth, name + slot + (name > 0 && slot > 0 ? denseTextGap + 1 : 0))
   }
@@ -81,13 +81,19 @@ struct MenuBarImage: Sendable {
     let raised = NSRect(x: slot.minX, y: lift, width: slot.width, height: hasRow ? height - lift : chartHeight)
     let row = NSRect(x: slot.minX, y: 0, width: slot.width, height: denseLabelHeight)
 
-    if item.form == .gauge, !item.figure.isEmpty {
-      drawGauge(item.level, in: NSRect(x: full.minX, y: full.minY, width: denseGaugeWidth, height: full.height))
-      let inset = denseGaugeWidth + denseTextGap
-      drawStack(name: name, figure: item.figure, in: full.insetBy(dx: inset / 2, dy: 0).offsetBy(dx: inset / 2, dy: 0))
-    } else if item.form == .gauge {
-      drawGauge(item.level, in: settings.showCaptions ? raised : full)
-      if let name { drawText(name, denseLabelAttributes, in: row, align: 0.5) }
+    if item.form == .gauge {
+      // Every gauge stands on the same line as the charts, with or without a figure, so a mixed bar keeps one height.
+      let track = NSRect(x: raised.minX, y: raised.minY, width: denseGaugeWidth, height: raised.height)
+      drawGauge(item.level, in: track)
+      if let name {
+        drawText(
+          name, denseLabelAttributes, in: NSRect(x: track.minX, y: 0, width: track.width, height: row.height),
+          align: 0.5)
+      }
+      if !item.figure.isEmpty {
+        let beside = NSRect(x: track.maxX, y: raised.minY, width: raised.maxX - track.maxX, height: raised.height)
+        drawText(item.figure, denseFigureAttributes, in: beside, align: 1)
+      }
     } else {
       draw(chart, in: raised, plate: false)
       if let name { drawText(name, denseLabelAttributes, in: row, align: item.figure.isEmpty ? 0.5 : 0) }

@@ -117,7 +117,6 @@ final class Monitor {
   }
 
   private func menuBarItem(for module: ModuleSettings) -> MenuBarItem {
-    let widestRate = units == .binary ? "1023K" : "999K"
     var item: MenuBarItem
     switch module.id {
     case .cpu:
@@ -143,11 +142,11 @@ final class Monitor {
         "W " + formatCompactBytes(snapshot.disk.writeRate, units: units),
         "R " + formatCompactBytes(snapshot.disk.readRate, units: units),
       ]
-      item.widestValue = "W " + widestRate
+      item.widestValue = "W 999M"
       let isWriting = snapshot.disk.writeRate >= snapshot.disk.readRate
       let busier = max(snapshot.disk.writeRate, snapshot.disk.readRate)
       item.figure = (isWriting ? "W" : "R") + formatCompactBytes(busier, units: units)
-      item.widestFigure = "W" + widestRate
+      item.widestFigure = "W999M"
     case .storage:
       item = MenuBarItem(caption: "SSD", letter: "S", chart: .bar(snapshot.bootVolume?.usedFraction ?? 0))
       item.values = [snapshot.bootVolume.map { formatPercent($0.usedFraction) } ?? "–"]
@@ -159,11 +158,11 @@ final class Monitor {
         "↑ " + formatCompactBytes(snapshot.network.upRate, units: units),
         "↓ " + formatCompactBytes(snapshot.network.downRate, units: units),
       ]
-      item.widestValue = "↑ " + widestRate
+      item.widestValue = "↑ 999M"
       let isSending = snapshot.network.upRate > snapshot.network.downRate
       let busier = max(snapshot.network.upRate, snapshot.network.downRate)
       item.figure = (isSending ? "↑" : "↓") + formatCompactBytes(busier, units: units)
-      item.widestFigure = "↑" + widestRate
+      item.widestFigure = "↑999M"
     }
     if item.figure.isEmpty {
       item.figure = item.values.first ?? ""
