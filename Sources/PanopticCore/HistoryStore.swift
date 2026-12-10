@@ -1,4 +1,4 @@
-import Foundation
+public import Foundation
 
 public enum HistoryRange: String, CaseIterable, Sendable, Identifiable {
   case live, hour, day, week

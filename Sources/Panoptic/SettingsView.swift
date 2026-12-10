@@ -1,6 +1,7 @@
 import AppKit
 import PanopticCore
 import SwiftUI
+import UniformTypeIdentifiers
 
 enum SettingsTab: String, CaseIterable, Identifiable {
   case modules = "Modules"

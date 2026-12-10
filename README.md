@@ -50,7 +50,10 @@ Chart history for the last week is kept beside it in `history.plist`.
 | --- | --- |
 | `make dev` | Wires the git hooks and builds, once after cloning |
 | `make run` | Runs the app from the build directory |
-| `make check` | Lint and tests: the gate the pre-commit hook runs |
+| `make check` | Lint, typecheck and tests: the gate the pre-commit hook runs |
+| `make lint` | Formatting and lint rules from `.swift-format` |
+| `make typecheck` | Compiles every target with warnings as errors |
+| `make test` | Runs the tests |
 | `make fmt` | Formats the sources |
 | `make snapshot` | Prints one reading of every module as JSON |
 | `make preview` | Renders every pane page and menu bar variant to `dist/preview` as PNG files |

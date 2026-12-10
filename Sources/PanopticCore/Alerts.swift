@@ -1,4 +1,4 @@
-import Foundation
+public import Foundation
 
 public enum AlertMetric: String, Codable, CaseIterable, Sendable {
   case cpu, memory, storage, battery

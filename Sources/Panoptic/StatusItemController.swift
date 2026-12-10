@@ -11,7 +11,7 @@ final class StatusItemController: NSObject {
 
   private let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
   private var panel: NSPanel?
-  private var observers: [NSObjectProtocol] = []
+  private var observers: [any NSObjectProtocol] = []
   private var closedAt: TimeInterval = 0
 
   override init() {

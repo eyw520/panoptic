@@ -128,7 +128,7 @@ func readInterfaceCounters() -> [ByteCounters] {
       guard message.ifm_flags & IFF_LOOPBACK == 0 else { continue }
       var nameBuffer = [CChar](repeating: 0, count: Int(IF_NAMESIZE) + 1)
       guard if_indextoname(UInt32(message.ifm_index), &nameBuffer) != nil else { continue }
-      let name = nameBuffer.withUnsafeBufferPointer { String(cString: $0.baseAddress!) }
+      let name = String(decoding: nameBuffer.prefix { $0 != 0 }.map(UInt8.init(bitPattern:)), as: UTF8.self)
       interfaces.append(
         ByteCounters(
           name: name,

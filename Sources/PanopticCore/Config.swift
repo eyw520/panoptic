@@ -1,4 +1,4 @@
-import Foundation
+public import Foundation
 
 public enum ModuleID: String, Codable, CaseIterable, Sendable, Identifiable {
   case cpu, gpu, memory, disk, storage, network, battery
@@ -49,7 +49,7 @@ public struct MenuBarSettings: Equatable, Sendable, Encodable {
 }
 
 extension MenuBarSettings: Decodable {
-  public init(from decoder: Decoder) throws {
+  public init(from decoder: any Decoder) throws {
     let fallback = MenuBarSettings.default
     let values = try decoder.container(keyedBy: CodingKeys.self)
     layout =
@@ -121,7 +121,7 @@ extension Config: Decodable {
     var menuBarForm: String?
   }
 
-  public init(from decoder: Decoder) throws {
+  public init(from decoder: any Decoder) throws {
     let fallback = Config.default
     let values = try decoder.container(keyedBy: CodingKeys.self)
     let refresh = try values.decodeIfPresent(Double.self, forKey: .refreshSeconds) ?? fallback.refreshSeconds

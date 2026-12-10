@@ -1,3 +1,5 @@
+import Foundation
+
 public struct HotKeySpec: Equatable, Sendable {
   public var keyCode: UInt32
   public var command = false

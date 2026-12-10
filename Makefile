@@ -1,4 +1,4 @@
-.PHONY: check lint test fmt hooks dev run snapshot app install preview
+.PHONY: check lint typecheck test fmt hooks dev run snapshot app install preview
 
 SWIFT_FILES := Package.swift Sources Tests
 
@@ -6,11 +6,16 @@ SWIFT_FILES := Package.swift Sources Tests
 TEST_PLUGINS := $(shell xcode-select -p)/usr/lib/swift/host/plugins/testing
 TEST_FLAGS := $(if $(wildcard $(TEST_PLUGINS)),-Xswiftc -plugin-path -Xswiftc $(TEST_PLUGINS))
 
-# The gate: the pre-commit hook runs all of it. The test build compiles every target, so it is the typecheck too.
-check: lint test
+# The gate: the pre-commit hook runs all of it, cheapest check first.
+check: lint typecheck test
 
+# Formatting and the lint rules in `.swift-format`; `make fmt` fixes what can be fixed automatically.
 lint:
 	swift format lint --strict --recursive $(SWIFT_FILES)
+
+# Compiles every target, tests included, under the strict settings in `Package.swift`: any warning fails.
+typecheck:
+	swift build --build-tests $(TEST_FLAGS)
 
 test:
 	swift test $(TEST_FLAGS)

@@ -63,4 +63,7 @@ Panoptic is a macOS menu bar system monitor: a status item opens a pane with one
 - `make preview` renders every pane page and the menu bar image to `dist/preview` as PNG files: the way to check layout from a session that cannot capture the screen. Native controls draw as placeholders there.
 - The app icon is drawn by `AppIcon` and compiled into the bundle by `make app`; no artwork is checked in, so change the icon in code.
 - The installed binary also takes `--login-item on|off` to switch launch at login without opening the pane.
+- Strictness lives in two files: `Package.swift` turns every compiler warning into an error and enables the upcoming language rules for all targets, and `.swift-format` holds the lint rules. Tighten either there, never per file.
+- The two documentation lint rules stay off: they require a comment on every public declaration, which the first principle above forbids.
+- With imports internal by default, a file whose public API exposes a type from another module imports that module with `public import`.
 - The package builds with the command line tools alone, which ship no SwiftUI macro plugin: `@State` does not compile there, so view state lives in `@Observable` objects.
