@@ -4,8 +4,22 @@ import SwiftUI
 struct DetailView: View {
   var module: ModuleID
 
+  @Environment(Monitor.self) private var monitor
+
   var body: some View {
+    @Bindable var monitor = monitor
     VStack(spacing: 4) {
+      if module != .storage {
+        Picker("Range", selection: $monitor.chartRange) {
+          Text("Live").tag(HistoryRange.live)
+          Text("1 h").tag(HistoryRange.hour)
+          Text("24 h").tag(HistoryRange.day)
+          Text("7 d").tag(HistoryRange.week)
+        }
+        .pickerStyle(.segmented)
+        .labelsHidden()
+        .controlSize(.small)
+      }
       switch module {
       case .cpu: CPUDetail()
       case .gpu: GPUDetail()
@@ -25,7 +39,7 @@ struct CPUDetail: View {
   var body: some View {
     let cpu = monitor.snapshot.cpu
     ChartCard {
-      Sparkline(values: monitor.values(.cpuBusy), ceiling: 1, tint: monitor.tint(.cpu))
+      Sparkline(values: monitor.chartValues(.cpuBusy), ceiling: 1, tint: monitor.tint(.cpu))
     }
     StatRow(label: "User", value: formatPercent(cpu.total.user), tint: .blue)
     StatRow(label: "System", value: formatPercent(cpu.total.system), tint: .red)
@@ -72,7 +86,7 @@ struct GPUDetail: View {
   var body: some View {
     let units = monitor.units
     ChartCard {
-      Sparkline(values: monitor.values(.gpuBusy), ceiling: 1, tint: monitor.tint(.gpu))
+      Sparkline(values: monitor.chartValues(.gpuBusy), ceiling: 1, tint: monitor.tint(.gpu))
     }
     if let gpu = monitor.snapshot.gpu {
       StatRow(label: "Model", value: gpu.name)
@@ -94,7 +108,7 @@ struct BatteryDetail: View {
   var body: some View {
     if let battery = monitor.snapshot.battery {
       ChartCard {
-        Sparkline(values: monitor.values(.batteryLevel), ceiling: 1, tint: monitor.tint(.battery))
+        Sparkline(values: monitor.chartValues(.batteryLevel), ceiling: 1, tint: monitor.tint(.battery))
       }
       StatRow(label: "Charge", value: formatPercent(battery.level), tint: monitor.tint(.battery))
       StatRow(label: "State", value: state(of: battery))
@@ -137,7 +151,7 @@ struct MemoryDetail: View {
     let units = monitor.units
     let total = Double(max(memory.total, 1))
     ChartCard {
-      Sparkline(values: monitor.values(.memoryUsed), ceiling: 1, tint: monitor.tint(.memory))
+      Sparkline(values: monitor.chartValues(.memoryUsed), ceiling: 1, tint: monitor.tint(.memory))
     }
     StatRow(
       label: "Used",
@@ -183,8 +197,8 @@ struct DiskDetail: View {
     let units = monitor.units
     ChartCard {
       DualSparkline(
-        first: monitor.values(.diskRead),
-        second: monitor.values(.diskWrite),
+        first: monitor.chartValues(.diskRead),
+        second: monitor.chartValues(.diskWrite),
         tint: monitor.tint(.disk)
       )
     }
@@ -231,8 +245,8 @@ struct NetworkDetail: View {
     let units = monitor.units
     ChartCard {
       DualSparkline(
-        first: monitor.values(.networkDown),
-        second: monitor.values(.networkUp),
+        first: monitor.chartValues(.networkDown),
+        second: monitor.chartValues(.networkUp),
         tint: monitor.tint(.network)
       )
     }

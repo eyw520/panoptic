@@ -24,7 +24,7 @@ final class SettingsStore {
   }
 }
 
-enum Series: Hashable {
+enum Series: String, Hashable {
   case cpuBusy, gpuBusy, memoryUsed, diskRead, diskWrite, networkDown, networkUp, batteryLevel
 }
 
@@ -37,6 +37,11 @@ final class Monitor {
   private(set) var processes: [ProcessGroup] = []
   var processInterest = 0
   var trafficInterest = 0
+  var chartRange: HistoryRange = .live
+
+  @ObservationIgnored private var store: HistoryStore
+  @ObservationIgnored private let storeURL: URL
+  @ObservationIgnored private var storeSavedAt = ProcessInfo.processInfo.systemUptime
 
   @ObservationIgnored private let sampler: SystemSampler
   @ObservationIgnored private var loop: Task<Void, Never>?
@@ -48,6 +53,8 @@ final class Monitor {
     self.settings = settings
     self.sampler = sampler
     snapshot = sampler.sample()
+    storeURL = settings.url.deletingLastPathComponent().appending(path: "history.plist")
+    store = HistoryStore.load(from: storeURL)
     loop = Task { [weak self] in
       while !Task.isCancelled {
         guard let seconds = self?.settings.config.refreshSeconds else { return }
@@ -55,6 +62,23 @@ final class Monitor {
         self?.tick()
       }
     }
+    NotificationCenter.default.addObserver(
+      forName: NSApplication.willTerminateNotification, object: nil, queue: .main
+    ) { [weak self] _ in
+      MainActor.assumeIsolated { self?.saveHistory() }
+    }
+  }
+
+  func saveHistory() {
+    try? store.save(to: storeURL)
+    storeSavedAt = ProcessInfo.processInfo.systemUptime
+  }
+
+  // Detail charts follow the range picker; the overview and the menu bar always show the live samples.
+  func chartValues(_ series: Series) -> [Double] {
+    chartRange == .live
+      ? values(series)
+      : store.values(series: series.rawValue, range: chartRange, now: Date())
   }
 
   var units: ByteUnits { settings.config.byteUnits }
@@ -188,6 +212,7 @@ final class Monitor {
     record(.networkDown, snapshot.network.downRate)
     record(.networkUp, snapshot.network.upRate)
     if paneIsOpen { refreshProcesses() }
+    if ProcessInfo.processInfo.systemUptime - storeSavedAt > 300 { saveHistory() }
   }
 
   private func record(_ series: Series, _ value: Double) {
@@ -196,6 +221,7 @@ final class Monitor {
     let limit = settings.config.historySamples
     if values.count > limit { values.removeFirst(values.count - limit) }
     history[series] = values
+    store.record(value, series: series.rawValue, at: Date())
   }
 
   // The pane only holds key focus while it is open, which is the one time the process list is on screen.

@@ -50,7 +50,10 @@ func renderPreview(to directory: String) {
     for index in settings.config.modules.indices { settings.config.modules[index].showValue = withValues }
     if let image = monitor.menuBarImage { write(image, scale: 4, to: folder.appending(path: "\(name).png")) }
   }
-  print("Wrote previews to \(folder.path)")
+  monitor.saveHistory()
+  let stored = HistoryStore.load(from: folder.appending(path: "history.plist"))
+  let points = stored.values(series: Series.cpuBusy.rawValue, range: .hour, now: Date()).count
+  print("Wrote previews to \(folder.path); history file holds \(points) CPU minute(s)")
 }
 
 @MainActor
