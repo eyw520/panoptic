@@ -6,16 +6,17 @@ public actor ProcessSampler {
 
   public init() {}
 
-  // Per-process traffic costs a second tool run, so it is read only while the network page is showing.
-  public func read(includeNetwork: Bool) -> [ProcessGroup] {
-    var rows = Self.parse(Self.run("/bin/ps", ["-Axo", "pid=,ppid=,pcpu=,rss=,comm="]))
-    guard includeNetwork else {
-      previousTime = nil
-      return groupProcesses(rows)
-    }
+  // Reads stop while the pane is closed; a rate measured across that gap would average hours, so an old baseline is dropped.
+  private let baselineLifetime: TimeInterval = 15
 
+  public func read() -> [ProcessGroup] {
+    var rows = Self.parse(Self.run("/bin/ps", ["-Axo", "pid=,ppid=,pcpu=,rss=,comm="]))
     let now = ProcessInfo.processInfo.systemUptime
-    let elapsed = previousTime.map { now - $0 } ?? 0
+    var elapsed = previousTime.map { now - $0 } ?? 0
+    if elapsed > baselineLifetime {
+      previousTraffic = [:]
+      elapsed = 0
+    }
     let traffic = Self.parseTraffic(
       Self.run("/usr/bin/nettop", ["-P", "-L", "1", "-x", "-n", "-J", "bytes_in,bytes_out"]))
     for index in rows.indices {

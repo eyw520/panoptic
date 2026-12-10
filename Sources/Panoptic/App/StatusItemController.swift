@@ -71,6 +71,7 @@ final class StatusItemController: NSObject {
     panel.setFrameTopLeftPoint(anchor(width: PaneView.width))
     panel.makeKeyAndOrderFront(nil)
     NSApp.activate(ignoringOtherApps: true)
+    monitor.paneDidOpen()
 
     let center = NotificationCenter.default
     observers = [

@@ -14,8 +14,6 @@ final class Monitor {
   private(set) var snapshot: Snapshot
   private(set) var history: [Series: [Double]] = [:]
   private(set) var processes: [ProcessGroup] = []
-  var processInterest = 0
-  var trafficInterest = 0
   var chartRange: HistoryRange = .live
 
   @ObservationIgnored private var alertEngine = AlertEngine()
@@ -211,6 +209,7 @@ final class Monitor {
     record(.networkUp, snapshot.network.upRate)
     checkAlerts()
     if NSApp != nil { HotKeyCenter.shared.apply(settings.config) }
+    // The pane only holds key focus while it is open, which is the one time a process list can be on screen.
     if paneIsOpen { refreshProcesses() }
     if ProcessInfo.processInfo.systemUptime - storeSavedAt > 300 { saveHistory() }
   }
@@ -239,13 +238,20 @@ final class Monitor {
     store.record(value, series: series.rawValue, at: Date())
   }
 
-  // The pane only holds key focus while it is open, which is the one time the process list is on screen.
-  private func refreshProcesses() {
-    guard processInterest > 0, settings.config.topProcessCount > 0, !readingProcesses else { return }
-    readingProcesses = true
-    let includeNetwork = trafficInterest > 0
+  // A page that lists processes must not open empty, and traffic rates need two readings, so the pane reads at once on opening and again a moment later instead of waiting out the sampling interval.
+  func paneDidOpen() {
+    refreshProcesses()
     Task {
-      processes = await processSampler.read(includeNetwork: includeNetwork)
+      try? await Task.sleep(for: .seconds(1))
+      refreshProcesses()
+    }
+  }
+
+  private func refreshProcesses() {
+    guard settings.config.topProcessCount > 0, !readingProcesses else { return }
+    readingProcesses = true
+    Task {
+      processes = await processSampler.read()
       readingProcesses = false
     }
   }

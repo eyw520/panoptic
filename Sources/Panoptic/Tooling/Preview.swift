@@ -13,8 +13,6 @@ func renderPreview(to directory: String) {
   let monitor = Monitor(settings: settings)
   let loginItem = LoginItem()
 
-  monitor.processInterest = 1
-  monitor.trafficInterest = 1
   for _ in 0..<24 {
     RunLoop.main.run(until: Date().addingTimeInterval(0.2))
     monitor.tick(paneIsOpen: true)

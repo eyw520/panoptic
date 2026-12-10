@@ -90,14 +90,6 @@ struct ProcessList: View {
           ProcessGroupRow(group: row, value: value(for: row))
         }
       }
-      .onAppear {
-        monitor.processInterest += 1
-        if ranking == .network { monitor.trafficInterest += 1 }
-      }
-      .onDisappear {
-        monitor.processInterest -= 1
-        if ranking == .network { monitor.trafficInterest -= 1 }
-      }
     }
   }
 
