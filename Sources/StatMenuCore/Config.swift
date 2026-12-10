@@ -17,7 +17,21 @@ public enum TintName: String, Codable, CaseIterable, Sendable, Identifiable {
 }
 
 public enum MenuBarLayout: String, Codable, CaseIterable, Sendable {
-  case charts, compact
+  case dense, charts, compact
+}
+
+public enum MenuBarForm: String, Codable, CaseIterable, Sendable {
+  case chart, gauge
+}
+
+extension ModuleID {
+  // A reading that moves in seconds earns a history chart; one that drifts over hours says everything with a level.
+  public var defaultMenuBarForm: MenuBarForm {
+    switch self {
+    case .cpu, .gpu, .disk, .network: .chart
+    case .memory, .storage, .battery: .gauge
+    }
+  }
 }
 
 public enum MenuBarChartStyle: String, Codable, CaseIterable, Sendable {
@@ -31,7 +45,7 @@ public struct MenuBarSettings: Equatable, Sendable, Encodable {
   public var showCaptions: Bool
 
   public static let chartWidthRange = 16...60
-  public static let `default` = MenuBarSettings(layout: .charts, chartStyle: .area, chartWidth: 30, showCaptions: true)
+  public static let `default` = MenuBarSettings(layout: .dense, chartStyle: .area, chartWidth: 30, showCaptions: true)
 }
 
 extension MenuBarSettings: Decodable {
@@ -56,6 +70,9 @@ public struct ModuleSettings: Codable, Equatable, Sendable, Identifiable {
   public var showInMenuBar: Bool
   public var showValue: Bool
   public var tint: TintName?
+  public var menuBarForm: MenuBarForm?
+
+  public var resolvedMenuBarForm: MenuBarForm { menuBarForm ?? id.defaultMenuBarForm }
 
   public init(id: ModuleID, showInPane: Bool = true, showInMenuBar: Bool = true, showValue: Bool = false) {
     self.id = id
@@ -101,6 +118,7 @@ extension Config: Decodable {
     var showInMenuBar: Bool?
     var showValue: Bool?
     var tint: String?
+    var menuBarForm: String?
   }
 
   public init(from decoder: Decoder) throws {
@@ -132,6 +150,7 @@ extension Config: Decodable {
         showValue: module.showValue ?? false
       )
       settings.tint = module.tint.flatMap(TintName.init(rawValue:))
+      settings.menuBarForm = module.menuBarForm.flatMap(MenuBarForm.init(rawValue:))
       resolved.append(settings)
     }
     for module in fallback.modules where !resolved.contains(where: { $0.id == module.id }) {

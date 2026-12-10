@@ -34,7 +34,9 @@ This builds a release, copies `StatMenu.app` to `/Applications` and starts it.
 Open the pane and click the gear.
 
 - **Modules**: show or hide each module in the pane, choose whether the menu bar draws its chart, its value or both, reorder modules, and click a module's icon to change its colour.
-- **Menu Bar**: switch between a chart per module and one thin gauge per module, pick filled or bar charts, set the chart width, and hide the captions.
+- **Menu Bar**: pick a layout, choose per module whether the dense layout draws a chart or a gauge, pick filled or bar charts, set the chart width, and hide the captions.
+  Dense, the default, fits every module in about a third of the width of Charts: a narrow chart labelled inside for readings that move fast, a lettered gauge for those that drift.
+  Charts draws a wide chart per module with its caption beside it, and Gauges one thin gauge per module.
 - **Alerts**: get a notification when CPU, memory or storage stays above a threshold, or the battery drops below one.
 - **General**: launch at login, a global shortcut that opens the pane, the refresh interval, history length, number of top processes, and byte units.
 

@@ -9,6 +9,7 @@ func renderPreview(to directory: String) {
   let folder = URL(fileURLWithPath: directory, isDirectory: true)
   try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
   let settings = SettingsStore(url: folder.appending(path: "config.json"))
+  settings.config = .default
   let monitor = Monitor(settings: settings)
   let loginItem = LoginItem()
 
@@ -36,14 +37,19 @@ func renderPreview(to directory: String) {
     if let image = renderer.nsImage { write(image, scale: 1, to: folder.appending(path: "\(name).png")) }
   }
 
-  var bars = MenuBarSettings.default
+  var charts = MenuBarSettings.default
+  charts.layout = .charts
+  var bars = charts
   bars.chartStyle = .bars
   bars.showCaptions = false
   var compact = MenuBarSettings.default
   compact.layout = .compact
+  var bare = MenuBarSettings.default
+  bare.showCaptions = false
   let variants: [(String, MenuBarSettings, Bool)] = [
-    ("menubar-charts", .default, false), ("menubar-values", .default, true),
-    ("menubar-bars", bars, false), ("menubar-compact", compact, false),
+    ("menubar-dense", .default, false), ("menubar-dense-values", .default, true),
+    ("menubar-dense-bare", bare, false), ("menubar-charts", charts, false),
+    ("menubar-values", charts, true), ("menubar-bars", bars, false), ("menubar-compact", compact, false),
   ]
   for (name, menuBar, withValues) in variants {
     settings.config.menuBar = menuBar

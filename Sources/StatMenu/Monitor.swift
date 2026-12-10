@@ -144,34 +144,36 @@ final class Monitor {
     var item: MenuBarItem
     switch module.id {
     case .cpu:
-      item = MenuBarItem(caption: "CPU", chart: .area(values(.cpuBusy)))
+      item = MenuBarItem(caption: "CPU", letter: "C", chart: .area(values(.cpuBusy)))
       item.values = [formatPercent(snapshot.cpu.total.busy)]
       item.widestValue = "100%"
     case .gpu:
-      item = MenuBarItem(caption: "GPU", chart: .area(values(.gpuBusy)))
+      item = MenuBarItem(caption: "GPU", letter: "G", chart: .area(values(.gpuBusy)))
       item.values = [formatPercent(snapshot.gpu?.utilization ?? 0)]
       item.widestValue = "100%"
     case .battery:
-      item = MenuBarItem(caption: "BAT", chart: .bar(snapshot.battery?.level ?? 0))
+      item = MenuBarItem(caption: "BAT", letter: "B", chart: .bar(snapshot.battery?.level ?? 0))
       item.values = [formatPercent(snapshot.battery?.level ?? 0)]
       item.widestValue = "100%"
     case .memory:
-      item = MenuBarItem(caption: "MEM", chart: .area(values(.memoryUsed)))
+      item = MenuBarItem(caption: "MEM", letter: "M", chart: .area(values(.memoryUsed)))
       item.values = [formatPercent(snapshot.memory.usedFraction)]
       item.widestValue = "100%"
     case .disk:
-      item = MenuBarItem(caption: "I/O", chart: .mirrored(above: values(.diskWrite), below: values(.diskRead)))
+      let chart = MenuBarChart.mirrored(above: values(.diskWrite), below: values(.diskRead))
+      item = MenuBarItem(caption: "I/O", letter: "D", chart: chart)
       item.values = [
         "W " + formatCompactBytes(snapshot.disk.writeRate, units: units),
         "R " + formatCompactBytes(snapshot.disk.readRate, units: units),
       ]
       item.widestValue = "W " + widestRate
     case .storage:
-      item = MenuBarItem(caption: "SSD", chart: .bar(snapshot.bootVolume?.usedFraction ?? 0))
+      item = MenuBarItem(caption: "SSD", letter: "S", chart: .bar(snapshot.bootVolume?.usedFraction ?? 0))
       item.values = [snapshot.bootVolume.map { formatPercent($0.usedFraction) } ?? "–"]
       item.widestValue = "100%"
     case .network:
-      item = MenuBarItem(caption: "NET", chart: .mirrored(above: values(.networkUp), below: values(.networkDown)))
+      let chart = MenuBarChart.mirrored(above: values(.networkUp), below: values(.networkDown))
+      item = MenuBarItem(caption: "NET", letter: "N", chart: chart)
       item.values = [
         "↑ " + formatCompactBytes(snapshot.network.upRate, units: units),
         "↓ " + formatCompactBytes(snapshot.network.downRate, units: units),
@@ -179,6 +181,7 @@ final class Monitor {
       item.widestValue = "↑ " + widestRate
     }
     item.level = level(of: module.id)
+    item.form = module.resolvedMenuBarForm
     if !module.showInMenuBar { item.chart = nil }
     if !module.showValue { item.values = [] }
     return item
