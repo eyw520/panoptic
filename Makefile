@@ -36,6 +36,9 @@ app:
 	mkdir -p dist/StatMenu.app/Contents/MacOS
 	install -m 755 "$$(swift build -c release --show-bin-path)/StatMenu" dist/StatMenu.app/Contents/MacOS/StatMenu
 	install -m 644 Support/Info.plist dist/StatMenu.app/Contents/Info.plist
+	mkdir -p dist/StatMenu.app/Contents/Resources
+	dist/StatMenu.app/Contents/MacOS/StatMenu --icon-set dist/StatMenu.iconset
+	iconutil -c icns dist/StatMenu.iconset -o dist/StatMenu.app/Contents/Resources/StatMenu.icns
 	codesign --force --sign - dist/StatMenu.app
 
 # Render every pane page and the menu bar image to dist/preview, for checking layout without the screen.

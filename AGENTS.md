@@ -61,5 +61,6 @@ StatMenu is a macOS menu bar system monitor: a status item opens a pane with one
 - A new module is a case in `ModuleID`, a field in `Snapshot`, a reader, and a detail view; the compiler's exhaustive switches name every other place.
 - `make run` starts the app, `make snapshot` prints one reading of every module as JSON, `make app` assembles `dist/StatMenu.app`, `make install` copies it to `/Applications` and starts it.
 - `make preview` renders every pane page and the menu bar image to `dist/preview` as PNG files: the way to check layout from a session that cannot capture the screen. Native controls draw as placeholders there.
+- The app icon is drawn by `AppIcon` and compiled into the bundle by `make app`; no artwork is checked in, so change the icon in code.
 - The installed binary also takes `--login-item on|off` to switch launch at login without opening the pane.
 - The package builds with the command line tools alone, which ship no SwiftUI macro plugin: `@State` does not compile there, so view state lives in `@Observable` objects.

@@ -8,6 +8,8 @@ enum Entry {
     let arguments = CommandLine.arguments
     if let flag = arguments.firstIndex(of: "--render"), arguments.indices.contains(flag + 1) {
       renderPreview(to: arguments[flag + 1])
+    } else if let flag = arguments.firstIndex(of: "--icon-set"), arguments.indices.contains(flag + 1) {
+      AppIcon.writeIconSet(to: arguments[flag + 1])
     } else if let flag = arguments.firstIndex(of: "--login-item") {
       let loginItem = LoginItem()
       if arguments.indices.contains(flag + 1) { loginItem.set(arguments[flag + 1] == "on") }

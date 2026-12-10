@@ -4,6 +4,8 @@
 <dict>
   <key>CFBundleExecutable</key>
   <string>StatMenu</string>
+  <key>CFBundleIconFile</key>
+  <string>StatMenu</string>
   <key>CFBundleIdentifier</key>
   <string>local.statmenu</string>
   <key>CFBundleName</key>
