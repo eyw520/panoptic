@@ -51,6 +51,7 @@ struct SettingRow<Control: View>: View {
 
 struct ModuleSettingsTab: View {
   @Environment(SettingsStore.self) private var settings
+  @Environment(Navigator.self) private var navigator
 
   var body: some View {
     @Bindable var settings = settings
@@ -59,13 +60,19 @@ struct ModuleSettingsTab: View {
       Text("Pane").frame(width: 40)
       Text("Chart").frame(width: 40)
       Text("Value").frame(width: 40)
-      Spacer().frame(width: 44)
     }
     .font(.caption2)
     .foregroundStyle(.secondary)
     .padding(.top, 6)
     ForEach($settings.config.modules) { $module in
       HStack {
+        Image(systemName: "line.3.horizontal")
+          .font(.caption)
+          .foregroundStyle(.tertiary)
+          .frame(width: 14, height: 20)
+          .contentShape(Rectangle())
+          .onDrag { dragItem(for: module.id) }
+          .help("Drag to reorder")
         Menu {
           ForEach(TintName.allCases) { name in
             Button(name.rawValue.capitalized) { module.tint = name }
@@ -81,36 +88,55 @@ struct ModuleSettingsTab: View {
         .frame(width: 20)
         .help("Change colour")
         Text(module.id.title)
-        Spacer()
+          .frame(maxWidth: .infinity, alignment: .leading)
+          .contentShape(Rectangle())
+          .onDrag { dragItem(for: module.id) }
         Toggle("Show in pane", isOn: $module.showInPane).labelsHidden().frame(width: 40)
         Toggle("Chart in menu bar", isOn: $module.showInMenuBar).labelsHidden().frame(width: 40)
         Toggle("Value in menu bar", isOn: $module.showValue).labelsHidden().frame(width: 40)
-        HStack(spacing: 4) {
-          moveButton(module.id, by: -1, symbol: "chevron.up")
-          moveButton(module.id, by: 1, symbol: "chevron.down")
-        }
-        .frame(width: 44)
       }
       .toggleStyle(.checkbox)
       .font(.callout)
+      .onDrop(of: [.text], delegate: ModuleDrop(target: module.id, settings: settings, navigator: navigator))
     }
-    Text("Chart and Value control what the menu bar shows for each module. Click a module's icon to change its colour.")
-      .font(.caption2)
-      .foregroundStyle(.secondary)
-      .frame(maxWidth: .infinity, alignment: .leading)
+    Text(
+      "Drag a module to reorder it. Chart and Value control what the menu bar shows. Click an icon to change its colour."
+    )
+    .font(.caption2)
+    .foregroundStyle(.secondary)
+    .frame(maxWidth: .infinity, alignment: .leading)
   }
 
-  private func moveButton(_ id: ModuleID, by offset: Int, symbol: String) -> some View {
+  private func dragItem(for module: ModuleID) -> NSItemProvider {
+    navigator.draggedModule = module
+    return NSItemProvider(object: module.rawValue as NSString)
+  }
+}
+
+// The order changes as the drag passes over each row, so the list shows the result before the drop.
+private struct ModuleDrop: DropDelegate {
+  var target: ModuleID
+  var settings: SettingsStore
+  var navigator: Navigator
+
+  func dropEntered(info: DropInfo) {
     let modules = settings.config.modules
-    let index = modules.firstIndex { $0.id == id } ?? 0
-    let target = index + offset
-    return Button {
-      settings.config.modules.swapAt(index, target)
-    } label: {
-      Image(systemName: symbol)
+    guard let dragged = navigator.draggedModule, dragged != target,
+      let from = modules.firstIndex(where: { $0.id == dragged }),
+      let to = modules.firstIndex(where: { $0.id == target })
+    else { return }
+    withAnimation(.snappy(duration: 0.2)) {
+      settings.config.modules.move(fromOffsets: IndexSet(integer: from), toOffset: to > from ? to + 1 : to)
     }
-    .buttonStyle(.plain)
-    .disabled(!modules.indices.contains(target))
+  }
+
+  func dropUpdated(info: DropInfo) -> DropProposal? {
+    DropProposal(operation: .move)
+  }
+
+  func performDrop(info: DropInfo) -> Bool {
+    navigator.draggedModule = nil
+    return true
   }
 }
 

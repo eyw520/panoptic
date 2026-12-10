@@ -33,7 +33,7 @@ This builds a release, copies `StatMenu.app` to `/Applications` and starts it.
 
 Open the pane and click the gear.
 
-- **Modules**: show or hide each module in the pane, choose whether the menu bar draws its chart, its value or both, reorder modules, and click a module's icon to change its colour.
+- **Modules**: show or hide each module in the pane, choose whether the menu bar draws its chart, its value or both, drag modules into order, and click a module's icon to change its colour.
 - **Menu Bar**: pick a layout, choose per module whether the dense layout draws a chart or a gauge, pick filled or bar charts, set the chart width, and hide the captions.
   Dense, the default, fits every module in about a third of the width of Charts: a narrow bare chart for readings that move fast, a thin gauge for those that drift, and one row of small labels underneath.
   Charts draws a wide chart per module with its caption beside it, and Gauges one thin gauge per module.

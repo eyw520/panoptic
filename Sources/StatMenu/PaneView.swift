@@ -16,6 +16,7 @@ final class Navigator {
   private(set) var isDrillingIn = true
   var pageHeight: CGFloat?
   var settingsTab: SettingsTab = .modules
+  var draggedModule: ModuleID?
 
   init(route: Route = .overview) {
     self.route = route
