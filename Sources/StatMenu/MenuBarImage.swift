@@ -31,7 +31,7 @@ struct MenuBarImage: Sendable {
   private let denseGap: CGFloat = 5
   private let denseChartWidth: CGFloat = 24
   private let denseGaugeWidth: CGFloat = 6
-  private let denseLetterHeight: CGFloat = 6
+  private let denseLabelHeight: CGFloat = 6
 
   private var chartWidth: CGFloat { CGFloat(settings.chartWidth) }
 
@@ -50,7 +50,7 @@ struct MenuBarImage: Sendable {
     return image
   }
 
-  // Captions sit inside the chart and slow readings shrink to a lettered gauge, so the set takes about a third of the chart layout's width.
+  // Labels sit in one row under bare charts and slow readings shrink to a lettered gauge, so the set takes about a third of the chart layout's width.
   private func denseImage(_ items: [MenuBarItem]) -> NSImage {
     let widths = items.map(denseWidth(of:))
     let total = widths.reduce(0, +) + denseGap * CGFloat(max(items.count - 1, 0))
@@ -74,56 +74,45 @@ struct MenuBarImage: Sendable {
     return parts.reduce(0, +) + partGap * CGFloat(max(parts.count - 1, 0))
   }
 
+  private var denseGraphicFrame: (bottom: CGFloat, height: CGFloat) {
+    settings.showCaptions
+      ? (denseLabelHeight + 1, height - denseLabelHeight - 1) : ((height - chartHeight) / 2, chartHeight)
+  }
+
   private func drawDense(_ item: MenuBarItem, at origin: CGFloat) {
     var x = origin
     if let chart = item.chart {
+      let width = denseGraphicWidth(of: item)
+      let frame = denseGraphicFrame
+      let rect = NSRect(x: x, y: frame.bottom, width: width, height: frame.height)
       if item.form == .gauge {
-        drawDenseGauge(item, at: x)
+        drawGauge(item.level, in: rect)
       } else {
-        let tile = NSRect(x: x, y: (height - chartHeight) / 2, width: denseChartWidth, height: chartHeight)
-        draw(chart, in: tile)
-        if settings.showCaptions { drawInsetCaption(item.caption, in: tile) }
+        draw(chart, in: rect, plate: false)
       }
-      x += denseGraphicWidth(of: item) + partGap
+      if settings.showCaptions {
+        let label = (item.form == .gauge ? item.letter : item.caption) as NSString
+        let size = label.size(withAttributes: denseLabelAttributes)
+        let point = NSPoint(x: x + (width - size.width) / 2, y: (denseLabelHeight - size.height) / 2)
+        label.draw(at: point, withAttributes: denseLabelAttributes)
+      }
+      x += width + partGap
     }
     drawValues(of: item, at: x)
   }
 
-  private func drawDenseGauge(_ item: MenuBarItem, at x: CGFloat) {
-    let bottom = (height - chartHeight) / 2
-    let lift = settings.showCaptions ? denseLetterHeight : 0
-    let track = NSRect(x: x, y: bottom + lift, width: denseGaugeWidth, height: chartHeight - lift)
+  private func drawGauge(_ level: Double, in track: NSRect) {
     NSGraphicsContext.saveGraphicsState()
     NSBezierPath(roundedRect: track, xRadius: 1.5, yRadius: 1.5).addClip()
-    NSColor.black.withAlphaComponent(0.2).setFill()
+    NSColor.black.withAlphaComponent(0.25).setFill()
     track.fill()
     NSColor.black.withAlphaComponent(0.9).setFill()
-    let filled = track.height * CGFloat(min(max(item.level, 0), 1))
-    NSRect(x: x, y: track.minY, width: track.width, height: filled).fill()
+    let filled = track.height * CGFloat(min(max(level, 0), 1))
+    NSRect(x: track.minX, y: track.minY, width: track.width, height: filled).fill()
     NSGraphicsContext.restoreGraphicsState()
-
-    guard settings.showCaptions else { return }
-    let letter = item.letter as NSString
-    let size = letter.size(withAttributes: insetAttributes)
-    let centred = NSPoint(x: x + (denseGaugeWidth - size.width) / 2, y: bottom - 1 + (lift - size.height) / 2)
-    letter.draw(at: centred, withAttributes: insetAttributes)
   }
 
-  // A template image keeps only opacity, so the label is legible over the chart only once the chart beneath it is cleared.
-  private func drawInsetCaption(_ caption: String, in tile: NSRect) {
-    let text = caption as NSString
-    let size = text.size(withAttributes: insetAttributes)
-    let patch = NSRect(x: tile.minX, y: tile.maxY - 7, width: ceil(size.width) + 3, height: 7)
-    NSGraphicsContext.saveGraphicsState()
-    NSBezierPath(roundedRect: tile, xRadius: 2.5, yRadius: 2.5).addClip()
-    patch.fill(using: .clear)
-    NSColor.black.withAlphaComponent(0.18).setFill()
-    patch.fill()
-    NSGraphicsContext.restoreGraphicsState()
-    text.draw(at: NSPoint(x: patch.minX + 1.5, y: patch.midY - size.height / 2), withAttributes: insetAttributes)
-  }
-
-  private var insetAttributes: [NSAttributedString.Key: Any] {
+  private var denseLabelAttributes: [NSAttributedString.Key: Any] {
     [.font: NSFont.systemFont(ofSize: 6, weight: .bold), .foregroundColor: NSColor.black]
   }
 
@@ -146,15 +135,7 @@ struct MenuBarImage: Sendable {
     return NSImage(size: NSSize(width: max(total, 1), height: height), flipped: false) { _ in
       for (index, item) in items.enumerated() {
         let x = CGFloat(index) * (gaugeWidth + gaugeGap)
-        let track = NSRect(x: x, y: (height - chartHeight) / 2, width: gaugeWidth, height: chartHeight)
-        NSGraphicsContext.saveGraphicsState()
-        NSBezierPath(roundedRect: track, xRadius: 1.5, yRadius: 1.5).addClip()
-        NSColor.black.withAlphaComponent(0.2).setFill()
-        track.fill()
-        NSColor.black.withAlphaComponent(0.9).setFill()
-        let filled = chartHeight * CGFloat(min(max(item.level, 0), 1))
-        NSRect(x: x, y: track.minY, width: gaugeWidth, height: filled).fill()
-        NSGraphicsContext.restoreGraphicsState()
+        drawGauge(item.level, in: NSRect(x: x, y: (height - chartHeight) / 2, width: gaugeWidth, height: chartHeight))
       }
       return true
     }
@@ -219,12 +200,23 @@ struct MenuBarImage: Sendable {
     }
   }
 
-  private func draw(_ chart: MenuBarChart, in rect: NSRect) {
+  // Without its plate a quiet history chart would vanish, so it keeps a faint floor; a bar always needs its track to show how full it is.
+  private func draw(_ chart: MenuBarChart, in rect: NSRect, plate: Bool = true) {
     NSGraphicsContext.saveGraphicsState()
     defer { NSGraphicsContext.restoreGraphicsState() }
-    NSBezierPath(roundedRect: rect, xRadius: 2.5, yRadius: 2.5).addClip()
-    NSColor.black.withAlphaComponent(0.18).setFill()
-    rect.fill()
+    var needsPlate = plate
+    if case .bar = chart { needsPlate = true }
+    if needsPlate {
+      NSBezierPath(roundedRect: rect, xRadius: 2.5, yRadius: 2.5).addClip()
+      NSColor.black.withAlphaComponent(0.18).setFill()
+      rect.fill()
+    } else {
+      rect.clip()
+      if case .area = chart {
+        NSColor.black.withAlphaComponent(0.45).setFill()
+        NSRect(x: rect.minX, y: rect.minY, width: rect.width, height: 0.5).fill()
+      }
+    }
     NSColor.black.withAlphaComponent(0.9).setFill()
 
     switch chart {

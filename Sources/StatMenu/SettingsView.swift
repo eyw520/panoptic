@@ -118,7 +118,7 @@ extension MenuBarLayout {
   fileprivate var summary: String {
     switch self {
     case .dense:
-      "A narrow chart for readings that move fast and a lettered gauge for those that drift, labelled inside."
+      "A narrow chart for readings that move fast and a thin gauge for those that drift, labelled underneath."
     case .charts: "A wide chart per module with its caption beside it."
     case .compact: "One thin level gauge per module, in the order set under Modules. Charts and values are hidden."
     }
