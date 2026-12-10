@@ -43,3 +43,15 @@ When this file and an enforcing hook disagree, the hook wins — fix whichever i
 - For a bug fix, land the failing test with the fix.
 - Commit locally and stop: nothing is pushed before the operator reviews it, unless they say otherwise in the session.
 - Parallel work lands on the default branch by rebase and fast-forward, never a merge commit.
+
+## This repository
+
+StatMenu is a macOS menu bar system monitor: a status item opens a pane with one row per module (CPU, memory, disk I/O, storage, network), and each row opens that module's breakdown.
+
+- Work lands directly on `main`: the project is single-threaded, so no feature branches or worktrees.
+- `Sources/StatMenuCore` reads the system and holds everything testable: counter arithmetic, the config file, formatting. It imports no UI framework.
+- `Sources/StatMenu` is the SwiftUI app: `Monitor` samples on a timer and keeps history, the views only render it.
+- Settings persist to `~/Library/Application Support/StatMenu/config.json`; the decoder accepts partial and hand-edited files, so a new setting needs a default there rather than a migration.
+- A new module is a case in `ModuleID`, a field in `Snapshot`, a reader, and a detail view; the compiler's exhaustive switches name every other place.
+- `make run` starts the app, `make snapshot` prints one reading of every module as JSON, `make app` assembles `dist/StatMenu.app`.
+- The package builds with the command line tools alone, which ship no SwiftUI macro plugin: `@State` does not compile there, so view state lives in `@Observable` objects.
