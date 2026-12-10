@@ -71,6 +71,7 @@ public struct Config: Equatable, Sendable, Encodable {
   public var topProcessCount: Int
   public var byteUnits: ByteUnits
   public var menuBar: MenuBarSettings
+  public var alerts: [AlertRule]
   public var modules: [ModuleSettings]
 
   public static let refreshRange = 0.5...60.0
@@ -83,6 +84,7 @@ public struct Config: Equatable, Sendable, Encodable {
     topProcessCount: 5,
     byteUnits: .binary,
     menuBar: .default,
+    alerts: AlertRule.defaults,
     modules: ModuleID.allCases.map { ModuleSettings(id: $0) }
   )
 }
@@ -111,6 +113,7 @@ extension Config: Decodable {
       ?? fallback.byteUnits
 
     menuBar = try values.decodeIfPresent(MenuBarSettings.self, forKey: .menuBar) ?? fallback.menuBar
+    alerts = AlertRule.resolve(try values.decodeIfPresent([StoredRule].self, forKey: .alerts) ?? [])
 
     let stored = try values.decodeIfPresent([StoredModule].self, forKey: .modules) ?? []
     var resolved: [ModuleSettings] = []

@@ -39,6 +39,7 @@ final class Monitor {
   var trafficInterest = 0
   var chartRange: HistoryRange = .live
 
+  @ObservationIgnored private var alertEngine = AlertEngine()
   @ObservationIgnored private var store: HistoryStore
   @ObservationIgnored private let storeURL: URL
   @ObservationIgnored private var storeSavedAt = ProcessInfo.processInfo.systemUptime
@@ -211,8 +212,24 @@ final class Monitor {
     record(.diskWrite, snapshot.disk.writeRate)
     record(.networkDown, snapshot.network.downRate)
     record(.networkUp, snapshot.network.upRate)
+    checkAlerts()
     if paneIsOpen { refreshProcesses() }
     if ProcessInfo.processInfo.systemUptime - storeSavedAt > 300 { saveHistory() }
+  }
+
+  private func checkAlerts() {
+    var readings: [AlertMetric: Double] = [
+      .cpu: snapshot.cpu.total.busy * 100,
+      .memory: snapshot.memory.usedFraction * 100,
+    ]
+    if let volume = snapshot.bootVolume { readings[.storage] = volume.usedFraction * 100 }
+    if let battery = snapshot.battery, !battery.isPluggedIn { readings[.battery] = battery.level * 100 }
+
+    let now = ProcessInfo.processInfo.systemUptime
+    for rule in alertEngine.evaluate(settings.config.alerts, readings: readings, at: now) {
+      let reading = Int((readings[rule.metric] ?? 0).rounded())
+      Notifier.post(title: rule.summary, body: "\(rule.subject) is at \(reading)%.")
+    }
   }
 
   private func record(_ series: Series, _ value: Double) {
